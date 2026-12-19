@@ -9,12 +9,16 @@
 | `TINKER_VL_MODEL` | no | vision model for image inputs |
 | `TINKER_TEXT` | no | set `0` to send text calls back to Gemini |
 | `GEMINI_API_KEY` | no | diagram figures only (image generation) |
-| `SEMANTIC_SCHOLAR_API_KEY` | no | citation verification; see below |
+| `TINFOIL_S2_API_KEY` | no | citation verification; this project's name for the Semantic Scholar key |
+| `SEMANTIC_SCHOLAR_API_KEY` | no | upstream name for the same key; used when `TINFOIL_S2_API_KEY` is unset |
 | `S2_MIN_INTERVAL` | no | seconds between Semantic Scholar calls, default `1.05` |
 | `S2_MAX_ATTEMPTS` | no | retries on a Semantic Scholar 429, default `4` |
 | `OPENALEX_FALLBACK` | no | set `0` to disable the OpenAlex, arXiv and Crossref fallbacks |
 | `OPENALEX_MAILTO` | no | contact email for the OpenAlex polite pool |
 | `OPENALEX_MAX_ATTEMPTS` | no | retries on an OpenAlex 429, default `3` |
+
+The Semantic Scholar key is read on every call, so exporting it after the process
+has started still works. Neither module prints the key.
 
 ## Citation verification
 
@@ -32,10 +36,10 @@ endpoints**. `utils/scholar_utils.py` throttles itself to one call per
 rejected. The limit is per key, so run items sequentially; `tools/run_items.py`
 does that.
 
-Without `SEMANTIC_SCHOLAR_API_KEY` the Semantic Scholar step is unauthenticated and
-mostly returns 429, so verification falls through to the other three sources. That
-works, but it is slower and returns fewer abstracts, and the literature agent drops
-any candidate it cannot verify.
+Without a key the Semantic Scholar step is unauthenticated and mostly returns 429, so
+verification falls through to the other three sources. That works, but it is slower
+and returns fewer abstracts, and the literature agent drops any candidate it cannot
+verify.
 
 ## Commands
 

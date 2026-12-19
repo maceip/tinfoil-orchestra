@@ -42,8 +42,23 @@ def _s2_throttle():
 
 cur_dir = os.path.dirname(os.path.realpath(__file__))
 load_dotenv(os.path.join(cur_dir, "../.env"))
-S2_API_KEY = os.environ.get("SEMANTIC_SCHOLAR_API_KEY")
-print(f"Using S2 API Key: {S2_API_KEY}")
+
+# TINFOIL_S2_API_KEY is this project's variable. SEMANTIC_SCHOLAR_API_KEY is the
+# upstream name and still works.
+S2_ENV_VARS = ("TINFOIL_S2_API_KEY", "SEMANTIC_SCHOLAR_API_KEY")
+
+
+def get_s2_api_key():
+    """Return the Semantic Scholar key, read per call so a late export still works."""
+    for name in S2_ENV_VARS:
+        value = os.environ.get(name)
+        if value:
+            return value
+    return None
+
+
+S2_API_KEY = get_s2_api_key()
+print("Using S2 API Key: %s" % ("set" if S2_API_KEY else "not set"))
 
 
 # --- SEMANTIC SCHOLAR UTILS ---
@@ -291,7 +306,8 @@ def s2_title_search(
     times a Semantic Scholar 429 is retried (default 4). Set OPENALEX_FALLBACK=0 to
     disable the fallback sources entirely.
     """
-    headers = {"X-API-KEY": S2_API_KEY} if S2_API_KEY else {}
+    api_key = get_s2_api_key()
+    headers = {"X-API-KEY": api_key} if api_key else {}
     s2_match = None
     try:
         rsp = None

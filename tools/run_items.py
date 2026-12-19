@@ -10,9 +10,10 @@ Environment:
   TINKER_MODEL             text model (default Qwen/Qwen3.5-397B-A17B:peft:262144)
   TINKER_VL_MODEL          vision model for image inputs
   GEMINI_API_KEY           optional; only used for diagram figures
-  SEMANTIC_SCHOLAR_API_KEY optional; citation verification. Without it the cascade
-                           falls back to OpenAlex, arXiv and Crossref, which is
-                           slower and returns fewer abstracts.
+  TINFOIL_S2_API_KEY        optional; citation verification. SEMANTIC_SCHOLAR_API_KEY
+                           is the upstream name and still works. Without either, the
+                           cascade falls back to OpenAlex, arXiv and Crossref, which
+                           is slower and returns fewer abstracts.
   S2_MIN_INTERVAL          seconds between Semantic Scholar calls (default 1.05).
                            Their limit is 1 request per second, cumulative across
                            endpoints, so run items sequentially.
@@ -60,7 +61,7 @@ def main():
 
     if not os.getenv("TINKER_API_KEY"):
         sys.exit("TINKER_API_KEY is not set")
-    if not os.getenv("SEMANTIC_SCHOLAR_API_KEY"):
+    if not (os.getenv("TINFOIL_S2_API_KEY") or os.getenv("SEMANTIC_SCHOLAR_API_KEY")):
         print("warning: SEMANTIC_SCHOLAR_API_KEY is not set; citation verification will "
               "use OpenAlex, arXiv and Crossref, which is slower and returns fewer abstracts")
 
