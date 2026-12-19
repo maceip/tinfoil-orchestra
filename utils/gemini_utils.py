@@ -173,6 +173,19 @@ def call_gemini_with_contents(
     raw_response = None
     parsed_response = None
 
+    from utils import tinker_utils
+
+    if tinker_utils.enabled(model_name):
+        return tinker_utils.call_with_contents(
+            contents=contents,
+            model_name=model_name,
+            result_parsing_func=result_parsing_func,
+            generation_configs=generation_configs,
+            check_parsed_response_not_none=check_parsed_response_not_none,
+            max_retries=max_retries,
+            base_interval_sec=base_interval_sec,
+        )
+
     genai_client = get_genai_client()
     for attempt in range(max_retries):
         try:

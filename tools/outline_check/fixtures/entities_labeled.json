@@ -1,0 +1,101 @@
+{
+  "policy": "An entity requires a citation hint when it is a named external dataset, metric, optimizer, architecture/model/backbone, baseline method, or standard loss. Task names, the paper's own method, and generic mechanisms are excluded. Aliases cover hints that cite the canonical paper by title instead of by the entity's short name.",
+  "cutoff": "2024-11",
+  "entities": [
+    {
+      "name": "Ref-AVS",
+      "category": "dataset"
+    },
+    {
+      "name": "Jaccard Index",
+      "category": "metric"
+    },
+    {
+      "name": "F-score",
+      "category": "metric"
+    },
+    {
+      "name": "Null S metric",
+      "category": "metric"
+    },
+    {
+      "name": "AdamW",
+      "category": "optimizer"
+    },
+    {
+      "name": "SAM",
+      "category": "architecture",
+      "aliases": [
+        "Segment Anything",
+        "Segment Anything Model"
+      ]
+    },
+    {
+      "name": "ViT-B",
+      "category": "architecture"
+    },
+    {
+      "name": "VGGish",
+      "category": "model"
+    },
+    {
+      "name": "RoBERTa",
+      "category": "model"
+    },
+    {
+      "name": "PVT-v2",
+      "category": "backbone"
+    },
+    {
+      "name": "Video-Swin",
+      "category": "backbone"
+    },
+    {
+      "name": "Mask2Former",
+      "category": "backbone"
+    },
+    {
+      "name": "AVSBench",
+      "category": "baseline"
+    },
+    {
+      "name": "AVSegFormer",
+      "category": "baseline"
+    },
+    {
+      "name": "GAVS",
+      "category": "baseline"
+    },
+    {
+      "name": "SAMA",
+      "category": "baseline"
+    },
+    {
+      "name": "ReferFormer",
+      "category": "baseline"
+    },
+    {
+      "name": "R2-VOS",
+      "category": "baseline"
+    },
+    {
+      "name": "EEMC",
+      "category": "baseline"
+    },
+    {
+      "name": "Binary Cross-Entropy",
+      "category": "loss"
+    },
+    {
+      "name": "Intersection over Union",
+      "category": "loss"
+    },
+    {
+      "name": "Transformer",
+      "category": "architecture",
+      "aliases": [
+        "Attention Is All You Need"
+      ]
+    }
+  ]
+}

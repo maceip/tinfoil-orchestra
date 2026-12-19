@@ -1,0 +1,172 @@
+{
+  "plotting_plan": [
+    {
+      "figure_id": "fig_tsam_architecture_overview",
+      "title": "TSAM architecture: frozen SAM encoder with temporal branch and multimodal prompting",
+      "plot_type": "diagram",
+      "data_source": "idea.md",
+      "objective": "Schematic of the frozen SAM image encoder, the parallel Temporal Modeling Branch, Cached Memory with Adapter Modules, and the Sparse/Dense Prompting Modules feeding the mask decoder.",
+      "aspect_ratio": "16:9"
+    },
+    {
+      "figure_id": "fig_ref_avs_main_results",
+      "title": "Main results on Ref-AVS",
+      "plot_type": "plot",
+      "data_source": "experimental_log.md",
+      "objective": "Grouped bar chart of Seen and Unseen Jaccard Index and F-score for AVSBench, AVSegFormer, GAVS, SAMA, ReferFormer, R2-VOS, EEMC and TSAM, using the Table 1 values.",
+      "aspect_ratio": "4:3"
+    }
+  ],
+  "intro_related_work_plan": {
+    "introduction_strategy": {
+      "hook_hypothesis": "Referring Audio-Visual Segmentation needs models that segment objects from audio and text cues in video, which static-image foundation models do not support.",
+      "problem_gap_hypothesis": "SAM has zero-shot segmentation ability but no temporal awareness and requires explicit user prompts, so it cannot be applied to Ref-AVS without heavy retraining.",
+      "search_directions": [
+        "Find papers establishing the practical importance of referring audio-visual segmentation",
+        "Search for survey papers on audio-visual segmentation and video object segmentation",
+        "Identify the foundational papers that established promptable segmentation"
+      ]
+    },
+    "related_work_strategy": {
+      "overview": "Investigate two competing paradigms to establish that neither adapts a frozen promptable segmentation backbone to temporal multimodal cues.",
+      "subsections": [
+        {
+          "subsection_title": "2.1 Audio-Visual Segmentation Augmented with Text",
+          "methodology_cluster": "AVS methods extended with text input",
+          "sota_investigation_mission": "Identify the AVS methods evaluated in the log and their visual backbones, for work published up to 2024.",
+          "limitation_hypothesis": "These methods rely on single-modality cues or frame-level annotations and do not reuse a promptable segmentation backbone.",
+          "limitation_search_queries": [
+            "audio-visual segmentation text augmentation limitations",
+            "AVS methods frame-level annotation cost"
+          ],
+          "bridge_to_our_method": "TSAM reuses a frozen promptable backbone and adds temporal modelling plus data-driven prompts."
+        },
+        {
+          "subsection_title": "2.2 Referring Video Object Segmentation",
+          "methodology_cluster": "Ref-VOS methods extended with audio",
+          "sota_investigation_mission": "Identify the referring video object segmentation methods compared in the log and their backbones, for work published up to 2024.",
+          "limitation_hypothesis": "These methods segment from text or audio alone and lack cross-modal fusion with a promptable decoder.",
+          "limitation_search_queries": [
+            "referring video object segmentation audio extension",
+            "video object segmentation multimodal fusion limitations"
+          ],
+          "bridge_to_our_method": "TSAM fuses audio, text and visual cues into sparse and dense prompts for the mask decoder."
+        }
+      ]
+    }
+  },
+  "section_plan": [
+    {
+      "section_title": "Abstract",
+      "subsections": [
+        {
+          "subsection_title": "Abstract Content",
+          "content_bullets": [
+            "State the Ref-AVS problem and the two SAM limitations from idea.md.",
+            "Introduce TSAM as a frozen-encoder adaptation with a temporal branch and data-driven prompts.",
+            "Report the Seen Jaccard Index of 43.43 and Unseen Jaccard Index of 54.58 from Table 1."
+          ],
+          "citation_hints": []
+        }
+      ]
+    },
+    {
+      "section_title": "3. Methodology",
+      "subsections": [
+        {
+          "subsection_title": "3.1 Input Formulation and Frozen Backbone",
+          "content_bullets": [
+            "Describe the frame, audio and text inputs and the 1024x1024 frame resolution from idea.md.",
+            "Specify the frozen SAM image encoder and the ViT-B initialisation used in the log."
+          ],
+          "citation_hints": [
+            "Kirillov et al. (Segment Anything)",
+            "research paper or technical report introducing 'ViT-B'",
+            "research paper or technical report introducing 'VGGish'",
+            "research paper or technical report introducing 'RoBERTa'"
+          ]
+        },
+        {
+          "subsection_title": "3.2 Temporal Modality Fusion and Cached Memory",
+          "content_bullets": [
+            "Formalise the Temporal Modality Fusion Layer and the Cached Memory update from idea.md.",
+            "Explain the Adapter Module that injects historical visual state into the frozen blocks."
+          ],
+          "citation_hints": [
+            "Vaswani et al. (Attention Is All You Need)"
+          ]
+        },
+        {
+          "subsection_title": "3.3 Multimodal Prompting and Training Objective",
+          "content_bullets": [
+            "Describe the Sparse and Dense Prompting Modules and the query selection rule with k=5.",
+            "State the training objective as Binary Cross-Entropy plus Intersection over Union with lambda set to 1.0."
+          ],
+          "citation_hints": [
+            "research paper or technical report introducing 'Binary Cross-Entropy loss'",
+            "research paper or technical report introducing 'Intersection over Union loss'"
+          ]
+        }
+      ]
+    },
+    {
+      "section_title": "4. Experiments",
+      "subsections": [
+        {
+          "subsection_title": "4.1 Experimental Setup",
+          "content_bullets": [
+            "Report the Ref-AVS dataset splits of 2908 training, 276 validation and 818 test videos.",
+            "State the evaluation metrics and the AdamW optimiser with the learning rate from the log."
+          ],
+          "citation_hints": [
+            "research paper or technical report introducing 'Ref-AVS dataset'",
+            "research paper or technical report introducing 'Jaccard Index metric'",
+            "research paper or technical report introducing 'F-score metric'",
+            "research paper or technical report introducing 'Null S metric'",
+            "research paper or technical report introducing 'AdamW optimizer'"
+          ]
+        },
+        {
+          "subsection_title": "4.2 Main Results",
+          "content_bullets": [
+            "Compare TSAM against the seven baselines in Table 1 on Seen and Unseen subsets.",
+            "Note that TSAM improves over EEMC by 9.23% in Jaccard Index on the Seen set."
+          ],
+          "citation_hints": [
+            "research paper or technical report introducing 'AVSBench baseline'",
+            "research paper or technical report introducing 'AVSegFormer baseline'",
+            "research paper or technical report introducing 'GAVS baseline'",
+            "research paper or technical report introducing 'SAMA baseline'",
+            "research paper or technical report introducing 'ReferFormer baseline'",
+            "research paper or technical report introducing 'R2-VOS baseline'",
+            "research paper or technical report introducing 'EEMC baseline'",
+            "research paper or technical report introducing 'PVT-v2 backbone'",
+            "research paper or technical report introducing 'Video-Swin backbone'",
+            "research paper or technical report introducing 'Mask2Former backbone'"
+          ]
+        },
+        {
+          "subsection_title": "4.3 Ablations",
+          "content_bullets": [
+            "Report the component ablations for the temporal branch, TMFL, DPM, SPM, cached memory and adapter module from Table 2.",
+            "Report the sensitivity to the number of audio queries and temporal branch depth from Table 3."
+          ],
+          "citation_hints": []
+        }
+      ]
+    },
+    {
+      "section_title": "5. Conclusion",
+      "subsections": [
+        {
+          "subsection_title": "Conclusion Content",
+          "content_bullets": [
+            "Summarise the frozen-backbone adaptation and the multimodal prompting contribution.",
+            "State the remaining limitation that the backbone stays frozen."
+          ],
+          "citation_hints": []
+        }
+      ]
+    }
+  ]
+}
