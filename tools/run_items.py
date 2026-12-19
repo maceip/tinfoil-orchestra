@@ -6,12 +6,20 @@ Usage:
   python tools/run_items.py --no-plotting --limit 3
 
 Environment:
-  TINKER_API_KEY    required; text and multimodal calls go to Tinker
-  TINKER_MODEL      text model (default Qwen/Qwen3.5-397B-A17B:peft:262144)
-  TINKER_VL_MODEL   vision model for image inputs
-  GEMINI_API_KEY    optional; only used for diagram figures
-  S2_MAX_ATTEMPTS   Semantic Scholar 429 retries (default 4)
-  OPENALEX_FALLBACK set 0 to disable the OpenAlex / arXiv / Crossref fallbacks
+  TINKER_API_KEY           required; text and multimodal calls go to Tinker
+  TINKER_MODEL             text model (default Qwen/Qwen3.5-397B-A17B:peft:262144)
+  TINKER_VL_MODEL          vision model for image inputs
+  GEMINI_API_KEY           optional; only used for diagram figures
+  SEMANTIC_SCHOLAR_API_KEY optional; citation verification. Without it the cascade
+                           falls back to OpenAlex, arXiv and Crossref, which is
+                           slower and returns fewer abstracts.
+  S2_MIN_INTERVAL          seconds between Semantic Scholar calls (default 1.05).
+                           Their limit is 1 request per second, cumulative across
+                           endpoints, so run items sequentially.
+  S2_MAX_ATTEMPTS          Semantic Scholar 429 retries (default 4)
+  OPENALEX_FALLBACK        set 0 to disable the OpenAlex / arXiv / Crossref fallbacks
+  OPENALEX_MAILTO          contact email for the OpenAlex polite pool
+  OPENALEX_MAX_ATTEMPTS    OpenAlex 429 retries (default 3)
 
 Items live in datasets/<venue>/papers/<paper_id>/raw_materials. An item is skipped
 when its output directory already contains final_paper.pdf, so the script is safe to
@@ -52,6 +60,9 @@ def main():
 
     if not os.getenv("TINKER_API_KEY"):
         sys.exit("TINKER_API_KEY is not set")
+    if not os.getenv("SEMANTIC_SCHOLAR_API_KEY"):
+        print("warning: SEMANTIC_SCHOLAR_API_KEY is not set; citation verification will "
+              "use OpenAlex, arXiv and Crossref, which is slower and returns fewer abstracts")
 
     items = find_items(args.venue)
     if args.items:
