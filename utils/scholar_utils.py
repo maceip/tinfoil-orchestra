@@ -21,6 +21,24 @@ from thefuzz import fuzz  # type: ignore
 import datetime
 
 from dotenv import load_dotenv  # type: ignore
+import threading
+
+_s2_lock = threading.Lock()
+_s2_last = [0.0]
+
+
+def _s2_throttle():
+    """Keep Semantic Scholar calls under its 1 request per second limit.
+
+    The limit is cumulative across endpoints, so bursts get rejected. Override with
+    S2_MIN_INTERVAL (seconds).
+    """
+    interval = float(os.environ.get("S2_MIN_INTERVAL", "1.05"))
+    with _s2_lock:
+        wait = _s2_last[0] + interval - time.time()
+        if wait > 0:
+            time.sleep(wait)
+        _s2_last[0] = time.time()
 
 cur_dir = os.path.dirname(os.path.realpath(__file__))
 load_dotenv(os.path.join(cur_dir, "../.env"))
@@ -274,10 +292,12 @@ def s2_title_search(
     disable the fallback sources entirely.
     """
     headers = {"X-API-KEY": S2_API_KEY} if S2_API_KEY else {}
+    s2_match = None
     try:
         rsp = None
         attempts = max(1, int(os.environ.get("S2_MAX_ATTEMPTS", "4")))
         for attempt in range(attempts):
+            _s2_throttle()
             rsp = requests.get(
                 "https://api.semanticscholar.org/graph/v1/paper/search",
                 headers=headers,
@@ -310,14 +330,19 @@ def s2_title_search(
                     highest_ratio = ratio
                     best_match = r
             if highest_ratio > 70:
-                return best_match
+                s2_match = best_match
+                if s2_match.get("abstract"):
+                    return s2_match
     except Exception as e:
         print(f"      ⚠️ S2 Error for '{title_query}': {e}")
 
     if os.environ.get("OPENALEX_FALLBACK", "1").lower() in ("0", "false", "no"):
-        return None
+        return s2_match
+
+    # Semantic Scholar frequently returns a record with no abstract, and the
+    # literature agent drops those. Keep looking for a record that has one.
     for source in (openalex_title_search, _arxiv_search, _crossref_search):
         result = source(title_query, year_hint, cutoff_date)
-        if result:
+        if result and result.get("abstract"):
             return result
-    return None
+    return s2_match
