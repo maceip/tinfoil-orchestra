@@ -61,6 +61,14 @@ def main():
 
     if not os.getenv("TINKER_API_KEY"):
         sys.exit("TINKER_API_KEY is not set")
+    import shutil as _shutil
+
+    for binary in ("pdflatex", "bibtex"):
+        if _shutil.which(binary) is None:
+            sys.exit("%s not found on PATH. The pipeline compiles LaTeX at the end of "
+                     "every item, so install a LaTeX distribution first "
+                     "(macOS: brew install --cask basictex, or mactex for everything). "
+                     "Without it each item burns three full attempts and produces no PDF." % binary)
     if not (os.getenv("TINFOIL_S2_API_KEY") or os.getenv("SEMANTIC_SCHOLAR_API_KEY")):
         print("warning: SEMANTIC_SCHOLAR_API_KEY is not set; citation verification will "
               "use OpenAlex, arXiv and Crossref, which is slower and returns fewer abstracts")
