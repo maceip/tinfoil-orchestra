@@ -13,11 +13,37 @@ Usage:
 import argparse
 import os
 import shutil
+import subprocess
 import sys
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+
+
+def _load_env_file(path):
+    """Load KEY=VALUE lines from a .env file without depending on python-dotenv."""
+    if not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8") as handle:
+        for line in handle:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, _, value = line.partition("=")
+            key = key.strip()
+            value = value.strip().strip('"').strip("'")
+            if key and key not in os.environ:
+                os.environ[key] = value
+
+
+_load_env_file(os.path.join(ROOT, ".env"))
+
+
+def _doctor():
+    """Run the environment doctor in this interpreter; True when everything passes."""
+    proc = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "doctor.py")])
+    return proc.returncode == 0
 
 
 def find_items(runs_root):
@@ -36,12 +62,8 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
-    if not os.getenv("TINKER_API_KEY"):
-        sys.exit("TINKER_API_KEY is not set")
-    for binary in ("pdflatex", "bibtex"):
-        if shutil.which(binary) is None:
-            sys.exit("%s not found on PATH. Install a LaTeX distribution first "
-                     "(macOS: brew install --cask basictex, or mactex for everything)." % binary)
+    if not _doctor():
+        sys.exit("environment check failed - see the report above")
 
     items = find_items(args.runs_root)
     if args.items:
@@ -49,8 +71,6 @@ def main():
         items = [i for i in items if i in wanted]
     if not items:
         sys.exit("no item directories under %s" % args.runs_root)
-
-    from methods.agents.content_refinement_agent import ContentRefinementAgent
 
     results = []
     for name in items:
@@ -71,6 +91,8 @@ def main():
             print("would resume %s from %s" % (name, draft))
             results.append((name, "dry-run"))
             continue
+
+        from methods.agents.content_refinement_agent import ContentRefinementAgent
 
         work = os.path.join(base, "content_refinement_workdir")
         if os.path.exists(work):

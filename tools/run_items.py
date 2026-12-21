@@ -5,26 +5,9 @@ Usage:
   python tools/run_items.py --items tfo_scalpel,tfo_stratura
   python tools/run_items.py --no-plotting --limit 3
 
-Environment:
-  TINKER_API_KEY           required; text and multimodal calls go to Tinker
-  TINKER_MODEL             text model (default Qwen/Qwen3.5-397B-A17B:peft:262144)
-  TINKER_VL_MODEL          vision model for image inputs
-  GEMINI_API_KEY           optional; only used for diagram figures
-  TINFOIL_S2_API_KEY        optional; citation verification. SEMANTIC_SCHOLAR_API_KEY
-                           is the upstream name and still works. Without either, the
-                           cascade falls back to OpenAlex, arXiv and Crossref, which
-                           is slower and returns fewer abstracts.
-  S2_MIN_INTERVAL          seconds between Semantic Scholar calls (default 1.05).
-                           Their limit is 1 request per second, cumulative across
-                           endpoints, so run items sequentially.
-  S2_MAX_ATTEMPTS          Semantic Scholar 429 retries (default 4)
-  OPENALEX_FALLBACK        set 0 to disable the OpenAlex / arXiv / Crossref fallbacks
-  OPENALEX_MAILTO          contact email for the OpenAlex polite pool
-  OPENALEX_MAX_ATTEMPTS    OpenAlex 429 retries (default 3)
-
-Items live in datasets/<venue>/papers/<paper_id>/raw_materials. An item is skipped
-when its output directory already contains final_paper.pdf, so the script is safe to
-re-run. Logs are written next to the output directory.
+Environment: see docs/RUNNING.md. Keys are read from the environment and from the
+repo-root .env. Both this script and tools/resume_items.py run tools/doctor.py
+first and refuse to start unless every required check passes.
 """
 import argparse
 import os
@@ -33,6 +16,31 @@ import sys
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _load_env_file(path):
+    """Load KEY=VALUE lines from a .env file without depending on python-dotenv."""
+    if not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8") as handle:
+        for line in handle:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, _, value = line.partition("=")
+            key = key.strip()
+            value = value.strip().strip('"').strip("'")
+            if key and key not in os.environ:
+                os.environ[key] = value
+
+
+_load_env_file(os.path.join(ROOT, ".env"))
+
+
+def _doctor():
+    """Run the environment doctor in this interpreter; True when everything passes."""
+    proc = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "doctor.py")])
+    return proc.returncode == 0
 
 
 def find_items(venue):
@@ -59,19 +67,8 @@ def main():
     ap.add_argument("--cutoff", default="2024-11")
     args = ap.parse_args()
 
-    if not os.getenv("TINKER_API_KEY"):
-        sys.exit("TINKER_API_KEY is not set")
-    import shutil as _shutil
-
-    for binary in ("pdflatex", "bibtex"):
-        if _shutil.which(binary) is None:
-            sys.exit("%s not found on PATH. The pipeline compiles LaTeX at the end of "
-                     "every item, so install a LaTeX distribution first "
-                     "(macOS: brew install --cask basictex, or mactex for everything). "
-                     "Without it each item burns three full attempts and produces no PDF." % binary)
-    if not (os.getenv("TINFOIL_S2_API_KEY") or os.getenv("SEMANTIC_SCHOLAR_API_KEY")):
-        print("warning: SEMANTIC_SCHOLAR_API_KEY is not set; citation verification will "
-              "use OpenAlex, arXiv and Crossref, which is slower and returns fewer abstracts")
+    if not _doctor():
+        sys.exit("environment check failed - see the report above")
 
     items = find_items(args.venue)
     if args.items:
