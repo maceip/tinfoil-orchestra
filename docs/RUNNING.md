@@ -8,7 +8,12 @@
 | `TINKER_MODEL` | no | text model, default `Qwen/Qwen3.5-397B-A17B:peft:262144` |
 | `TINKER_VL_MODEL` | no | vision model for image inputs |
 | `TINKER_TEXT` | no | set `0` to send text calls back to Gemini |
-| `GEMINI_API_KEY` | no | diagram figures only (image generation) |
+| `GEMINI_API_KEY` | no | only used if `IMAGE_BACKEND` is not `h3` |
+| `IMAGE_BACKEND` | no | `h3` routes diagram figures away from Gemini (set by `tools/run_items.py`) |
+| `H3_TRANSPORT` | no | `cli`, `http`, or `auto` (default: cli when `mcode-tools` exists) |
+| `MINIMAX_API_KEY` | for http transport | MiniMax account key for image generation |
+| `MINIMAX_IMAGE_URL` | no | default `https://api.minimax.io/v1/image_generation` |
+| `MINIMAX_IMAGE_MODEL` | no | default `image-01` |
 | `TINFOIL_S2_API_KEY` | no | citation verification; this project's name for the Semantic Scholar key |
 | `SEMANTIC_SCHOLAR_API_KEY` | no | upstream name for the same key; used when `TINFOIL_S2_API_KEY` is unset |
 | `S2_MIN_INTERVAL` | no | seconds between Semantic Scholar calls, default `1.05` |
@@ -19,6 +24,19 @@
 
 The Semantic Scholar key is read on every call, so exporting it after the process
 has started still works. Neither module prints the key.
+
+## Image generation
+
+Diagram figures go through `utils/h3_image_utils.py` when `IMAGE_BACKEND=h3`,
+which keeps them off the Gemini quota. Two transports:
+
+- **cli** - the MiniMax H3 connector through `mcode-tools`. Only available inside
+  the MiniMax Code runtime.
+- **http** - MiniMax's public image API over plain HTTP. Works anywhere with
+  `MINIMAX_API_KEY`. Aspect ratios are mapped to the nearest value the API accepts.
+
+With neither available, a diagram raises a clear error and is skipped; plots still
+render, because they are generated as matplotlib code rather than as images.
 
 ## Citation verification
 
@@ -57,5 +75,12 @@ Every item, resumable:
 
     python tools/run_items.py
 
-Items that already have `final_paper.pdf` in their output directory are skipped, so
-the script is safe to re-run. Logs are written next to each output directory.
+Finish items that already have a draft (or a finished literature stage), without
+re-running the expensive earlier stages:
+
+    python tools/resume_items.py
+    python tools/resume_items.py --dry-run
+
+Check the environment before spending anything:
+
+    python tools/doctor.py
