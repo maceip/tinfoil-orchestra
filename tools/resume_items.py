@@ -83,14 +83,40 @@ def main():
             print("skip %s (final_paper.pdf already exists)" % name)
             results.append((name, "skipped"))
             continue
-        if not os.path.exists(draft):
-            print("skip %s (no raw_draft_paper.tex: the run died before section writing)" % name)
-            results.append((name, "no-draft"))
-            continue
+        needs_sections = not os.path.exists(draft)
+        if needs_sections:
+            required = {
+                "outline.json": os.path.join(base, "outline.json"),
+                "template.tex": os.path.join(latex_dir, "template.tex"),
+                "citation_map.json": os.path.join(base, "literature_agent_output", "citation_map.json"),
+                "figures/info.json": os.path.join(latex_dir, "figures", "info.json"),
+            }
+            missing = [k for k, v in required.items() if not os.path.exists(v)]
+            if missing:
+                print("skip %s (no draft and missing %s)" % (name, ", ".join(missing)))
+                results.append((name, "no-draft"))
+                continue
         if args.dry_run:
-            print("would resume %s from %s" % (name, draft))
+            stage = "section writing + refinement" if needs_sections else "refinement"
+            print("would resume %s from %s" % (name, stage))
             results.append((name, "dry-run"))
             continue
+
+        if needs_sections:
+            from methods.agents.section_writing_agent import SectionWritingAgent
+
+            print("resume %s from section writing" % name, flush=True)
+            writer = SectionWritingAgent(
+                outline_path=os.path.join(base, "outline.json"),
+                template_path=os.path.join(latex_dir, "template.tex"),
+                idea_path=os.path.join(base, "raw_materials", "idea_sparse.md"),
+                experimental_log_path=os.path.join(base, "raw_materials", "experimental_log.md"),
+                citation_map_path=os.path.join(base, "literature_agent_output", "citation_map.json"),
+                figures_info_path=os.path.join(latex_dir, "figures", "info.json"),
+                guidelines_path=os.path.join(latex_dir, "guidelines.md"),
+                model_name=args.model,
+            )
+            writer.run(output_path=draft)
 
         from methods.agents.content_refinement_agent import ContentRefinementAgent
 
