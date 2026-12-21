@@ -62,6 +62,8 @@ def main():
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--output-root", default=os.path.join(ROOT, "runs"))
     ap.add_argument("--no-plotting", action="store_true")
+    ap.add_argument("--dry-run", action="store_true",
+                    help="list what would run and exit without running anything")
     ap.add_argument("--writer-model", default=os.getenv("TINKER_MODEL", "Qwen/Qwen3.5-397B-A17B:peft:262144"))
     ap.add_argument("--image-model", default="gemini-3-pro-image")
     ap.add_argument("--cutoff", default="2024-11")
@@ -78,6 +80,14 @@ def main():
         items = items[: args.limit]
     if not items:
         sys.exit("no items found under datasets/%s/papers" % args.venue)
+
+    if args.dry_run:
+        print("dry run - nothing will be executed")
+        for name in items:
+            out_dir = os.path.join(args.output_root, name)
+            done = os.path.exists(os.path.join(out_dir, "final_paper.pdf"))
+            print("%-40s %s" % (name, "skip (final_paper.pdf exists)" if done else "would run"))
+        return 0
 
     os.makedirs(args.output_root, exist_ok=True)
     template_dir = os.path.join("templates", args.venue)
