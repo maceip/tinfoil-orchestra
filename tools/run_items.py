@@ -115,6 +115,10 @@ def main():
         started = time.time()
         child_env = dict(os.environ)
         child_env.setdefault("IMAGE_BACKEND", "h3")
+        # The Semantic Scholar throttle already spaces calls; long retry ladders
+        # mostly add sleeps on titles that simply do not match.
+        child_env.setdefault("S2_MAX_ATTEMPTS", "2")
+        child_env.setdefault("OPENALEX_MAX_ATTEMPTS", "2")
         with open(log_path, "w", encoding="utf-8") as log:
             proc = subprocess.run(cmd, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, env=child_env)
         status = "ok" if proc.returncode == 0 and os.path.exists(os.path.join(out_dir, "final_paper.pdf")) else "failed"
