@@ -113,8 +113,10 @@ def main():
         log_path = os.path.join(args.output_root, name + ".log")
         print("run  %s -> %s" % (name, out_dir), flush=True)
         started = time.time()
+        child_env = dict(os.environ)
+        child_env.setdefault("IMAGE_BACKEND", "h3")
         with open(log_path, "w", encoding="utf-8") as log:
-            proc = subprocess.run(cmd, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
+            proc = subprocess.run(cmd, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, env=child_env)
         status = "ok" if proc.returncode == 0 and os.path.exists(os.path.join(out_dir, "final_paper.pdf")) else "failed"
         print("     %s in %.0fs (log %s)" % (status, time.time() - started, log_path), flush=True)
         results.append((name, status))
