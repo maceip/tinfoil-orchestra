@@ -135,7 +135,12 @@ def _generate(system_instruction, user_text, images, temperature, max_tokens,
             tokens = getattr(sequence, "tokens", None)
             if tokens is None:
                 tokens = list(sequence.tokens_np)
-            return tokenizer.decode(tokens)
+            try:
+                # Strip chat control tokens such as <|im_end|>, which otherwise
+                # end up inside the LaTeX or after the closing fence.
+                return tokenizer.decode(tokens, skip_special_tokens=True)
+            except TypeError:
+                return tokenizer.decode(tokens)
         except Exception as exc:
             last = exc
             message = str(exc)
@@ -160,7 +165,7 @@ def call_with_contents(contents, model_name, result_parsing_func, generation_con
                    "ignoring unsupported generation config keys: %s" % ", ".join(sorted(ignored)))
     system_instruction = configs.get("system_instruction")
     temperature = configs.get("temperature", 0.2)
-    max_tokens = int(configs.get("max_output_tokens") or os.getenv("TINKER_MAX_TOKENS", "16384"))
+    max_tokens = int(configs.get("max_output_tokens") or os.getenv("TINKER_MAX_TOKENS", "32768"))
     user_text, images = _split(contents)
     if not user_text.strip():
         raise ValueError("tinker backend received an empty prompt")
