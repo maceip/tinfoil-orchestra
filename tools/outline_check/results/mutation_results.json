@@ -1,0 +1,220 @@
+{
+  "baseline_findings": [],
+  "mutations": [
+    {
+      "mutation": "M01 invalid plot_type",
+      "defect": "plot_type set to 'chart'",
+      "expected": "C2_plot_type",
+      "caught": true,
+      "fired": [
+        "C2_plot_type"
+      ],
+      "extra": []
+    },
+    {
+      "mutation": "M02 invalid aspect_ratio",
+      "defect": "aspect_ratio set to '16:10'",
+      "expected": "C2_aspect_ratio",
+      "caught": true,
+      "fired": [
+        "C2_aspect_ratio"
+      ],
+      "extra": []
+    },
+    {
+      "mutation": "M03 invalid data_source",
+      "defect": "data_source set to 'log.md'",
+      "expected": "C2_data_source",
+      "caught": true,
+      "fired": [
+        "C2_data_source"
+      ],
+      "extra": []
+    },
+    {
+      "mutation": "M04 figure_id says Figure",
+      "defect": "figure_id prefixed with 'Figure_1_'",
+      "expected": "C2_figure_id",
+      "caught": true,
+      "fired": [
+        "C2_figure_id"
+      ],
+      "extra": []
+    },
+    {
+      "mutation": "M05 duplicate figure_id",
+      "defect": "second figure reuses the first figure_id",
+      "expected": "C2_figure_id_unique",
+      "caught": true,
+      "fired": [
+        "C2_figure_id_unique"
+      ],
+      "extra": []
+    },
+    {
+      "mutation": "M06 empty objective",
+      "defect": "objective set to an empty string",
+      "expected": "C2_objective",
+      "caught": true,
+      "fired": [
+        "C2_objective"
+      ],
+      "extra": []
+    },
+    {
+      "mutation": "M07 orphan subsection",
+      "defect": "subsection 3.2 deleted, leaving 3.1 alone",
+      "expected": "C4_orphan_subsection",
+      "caught": true,
+      "fired": [
+        "C4_orphan_subsection",
+        "C5_citation_coverage"
+      ],
+      "extra": [
+        "C5_citation_coverage"
+      ]
+    },
+    {
+      "mutation": "M08 duplicate numbering",
+      "defect": "subsection 3.3 renumbered to 3.2",
+      "expected": "C4_duplicate_numbering",
+      "caught": true,
+      "fired": [
+        "C4_duplicate_numbering"
+      ],
+      "extra": []
+    },
+    {
+      "mutation": "M09 missing dataset hint",
+      "defect": "Ref-AVS citation hint removed",
+      "expected": "C5_citation_coverage",
+      "caught": true,
+      "fired": [
+        "C5_citation_coverage"
+      ],
+      "extra": []
+    },
+    {
+      "mutation": "M10 missing metric hint",
+      "defect": "Jaccard Index citation hint removed",
+      "expected": "C5_citation_coverage",
+      "caught": true,
+      "fired": [
+        "C5_citation_coverage"
+      ],
+      "extra": []
+    },
+    {
+      "mutation": "M11 missing baseline hint",
+      "defect": "EEMC citation hint removed",
+      "expected": "C5_citation_coverage",
+      "caught": true,
+      "fired": [
+        "C5_citation_coverage"
+      ],
+      "extra": []
+    },
+    {
+      "mutation": "M12 emptied hints block",
+      "defect": "all citation_hints removed from 4.1",
+      "expected": "C5_citation_coverage",
+      "caught": true,
+      "fired": [
+        "C5_citation_coverage"
+      ],
+      "extra": []
+    },
+    {
+      "mutation": "M13 blank hint string",
+      "defect": "one citation hint replaced with whitespace",
+      "expected": "C3_citation_hints",
+      "caught": true,
+      "fired": [
+        "C3_citation_hints",
+        "C5_citation_coverage"
+      ],
+      "extra": [
+        "C5_citation_coverage"
+      ]
+    },
+    {
+      "mutation": "M14 empty content_bullets",
+      "defect": "content_bullets emptied on 4.3",
+      "expected": "C3_content_bullets",
+      "caught": true,
+      "fired": [
+        "C3_content_bullets"
+      ],
+      "extra": []
+    },
+    {
+      "mutation": "M15 ungrounded number",
+      "defect": "bullet claims 99.9%, absent from the log",
+      "expected": "C6_numeric_grounding",
+      "caught": true,
+      "fired": [
+        "C6_numeric_grounding"
+      ],
+      "extra": []
+    },
+    {
+      "mutation": "M16 timeline breach",
+      "defect": "SOTA mission asks for 2025-2026 work",
+      "expected": "C7_timeline",
+      "caught": true,
+      "fired": [
+        "C7_timeline"
+      ],
+      "extra": []
+    },
+    {
+      "mutation": "M17 missing top-level key",
+      "defect": "intro_related_work_plan deleted",
+      "expected": "C1_top_level_keys",
+      "caught": true,
+      "fired": [
+        "C1_top_level_keys"
+      ],
+      "extra": []
+    }
+  ],
+  "catch_rate": "17/17",
+  "extractor": {
+    "extracted": [
+      "adamw",
+      "binary cross-entropy",
+      "f-score",
+      "intersection over union",
+      "jaccard index",
+      "mask2former",
+      "null subset metric",
+      "pvt-v2",
+      "ref-avs",
+      "ref-avs dataset",
+      "roberta",
+      "sam",
+      "vggish",
+      "video-swin",
+      "vit",
+      "vit-b",
+      "we employed the jaccard index"
+    ],
+    "precision": 0.882,
+    "recall": 0.591,
+    "missed_labels": [
+      "AVSBench",
+      "AVSegFormer",
+      "EEMC",
+      "GAVS",
+      "Null S metric",
+      "R2-VOS",
+      "ReferFormer",
+      "SAMA",
+      "Transformer"
+    ],
+    "spurious": [
+      "null subset metric",
+      "vit"
+    ]
+  }
+}

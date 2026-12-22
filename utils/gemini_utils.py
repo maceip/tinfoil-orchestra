@@ -173,6 +173,19 @@ def call_gemini_with_contents(
     raw_response = None
     parsed_response = None
 
+    from utils import tinker_utils
+
+    if tinker_utils.enabled(model_name):
+        return tinker_utils.call_with_contents(
+            contents=contents,
+            model_name=model_name,
+            result_parsing_func=result_parsing_func,
+            generation_configs=generation_configs,
+            check_parsed_response_not_none=check_parsed_response_not_none,
+            max_retries=max_retries,
+            base_interval_sec=base_interval_sec,
+        )
+
     genai_client = get_genai_client()
     for attempt in range(max_retries):
         try:
@@ -296,6 +309,17 @@ def generate_image_with_gemini(
     """
     if generation_configs is None:
         generation_configs = {}
+
+    if os.getenv("IMAGE_BACKEND", "").lower() in ("h3", "minimax"):
+        from utils.h3_image_utils import generate_image_with_h3
+
+        system_instruction = (generation_configs or {}).get("system_instruction")
+        full_prompt = prompt if not system_instruction else (system_instruction + "\n\n" + prompt)
+        return generate_image_with_h3(
+            prompt=full_prompt,
+            aspect_ratio=aspect_ratio,
+            save_path=save_path,
+        )
 
     genai_client = get_genai_client()
     for attempt in range(max_retries):
