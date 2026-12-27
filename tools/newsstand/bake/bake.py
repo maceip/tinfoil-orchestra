@@ -53,6 +53,8 @@ def overlay(plain, lit):
     a = np.clip(np.maximum(down, up).max(-1), 0, 1)
     c = (lit - plain * (1 - a[..., None])) / np.maximum(a, 1e-3)[..., None]
     a = a * np.clip((a - .006) / .02, 0, 1)
+    # A nearly clear pixel has no reliable hue of its own.
+    c = c + (c.mean(-1, keepdims=True) - c) * np.clip(1.2 - a * 5, 0, 1)[..., None]
     return np.clip(c, 0, 1), a
 
 
@@ -98,6 +100,7 @@ def sides(tex):
             if m.name.startswith("wall"):
                 m["iswall"] = 1
         mask = wall_mask(sc)
+        mask = cv2.dilate(mask.astype(np.uint8), np.ones((1, 7), np.uint8)) > 0   # no blended edge
         c, a = overlay(*got)
         c, a = np.where(mask[..., None], got[1], c), np.where(mask, 1, a)
         save(f"side-{name}.webp", c, a)
@@ -149,18 +152,18 @@ def pose(tex, fmt, sheets, seed):
     s.cabinet(sc, tex, 2.0)
     s.camera(sc, *frame, SPRITE_PPM)
     plain = exr.tone(shoot(sc, 160)[..., :3])
-    made, staple = s.paper(sc, w, h, sheets, seed)
+    made = s.paper(sc, w, h, sheets, seed)
     s.camera(sc, *frame, SPRITE_PPM * OVER)
     lit = shoot(sc, 96)[..., :3]
-    s.id_pass(sc, made, staple)
+    s.id_pass(sc, made)
     ids = shoot(sc, 1)
-    kind = np.round(ids[..., 2] * 4).astype(np.uint8)      # 0 wall, 1 staple, 2 lower sheets, 4 front page
+    kind = np.round(ids[..., 2] * 4).astype(np.uint8)      # 0 wall, 2 lower sheets, 4 front page
     front = kind == 4
     light = fill(lit / np.array([s.PAPER, s.PAPER * .995, s.PAPER * .975], np.float32), front)
     uv = fill(ids[..., :2], front)
     H, W = front.shape
     small = lambda a, k: cv2.resize(a, (W // k, H // k), interpolation=cv2.INTER_AREA)
-    rest = np.where(((kind == 1) | (kind == 2))[..., None], exr.tone(lit), 0)
+    rest = np.where((kind == 2)[..., None], exr.tone(lit), 0)
     png = lambda a: np.frombuffer(cv2.imencode(".png", a)[1].tobytes(), np.uint8)
     name = f"{fmt}-{sheets:02d}-{seed}"
     path = os.path.join(OUT, "poses", name + ".npz")

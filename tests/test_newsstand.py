@@ -1,0 +1,245 @@
+"""End to end: build a shelf from real PDF files, then use every control in a browser.
+
+    pip install pytest playwright pymupdf opencv-python-headless numpy
+    playwright install chromium webkit
+    pytest tests/test_newsstand.py
+"""
+import functools
+import http.server
+import os
+import re
+import sys
+import threading
+
+import pytest
+
+pytest.importorskip("cv2")
+pymupdf = pytest.importorskip("pymupdf")
+sync_api = pytest.importorskip("playwright.sync_api")
+expect = sync_api.expect
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import build_newsstand as shelf  # noqa: E402
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def pdf(path, heading, pages, size=(612, 792), type_size=17, when=1_700_000_000):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    doc = pymupdf.open()
+    for n in range(pages):
+        page = doc.new_page(width=size[0], height=size[1])
+        if n == 0:
+            page.insert_text((60, 100), heading, fontsize=type_size)
+        page.insert_text((60, 160), f"{path.parent.name}: body of page {n + 1}", fontsize=9)
+    doc.save(path)
+    os.utime(path, (when, when))
+
+
+@pytest.fixture(scope="session")
+def source(tmp_path_factory):
+    root = tmp_path_factory.mktemp("papers")
+    pdf(root / "runs/tfo_lantern/final_paper.pdf", "My Title", 9)
+    pdf(root / "runs/tfo_harbor/final_paper.pdf", "My Title", 4)
+    tex = root / "runs/tfo_harbor/content_refinement_workdir/final_refined_paper.tex"
+    tex.parent.mkdir(parents=True)
+    tex.write_text(r"\title{Harbor: Moving \emph{Boats} Safely}")
+    pdf(root / "paper_output_checked/tfo_harbor/final_paper.pdf", "My Title", 5, when=1_700_000_900)
+    tex = root / "paper_output_checked/tfo_harbor/content_refinement_workdir/final_refined_paper.tex"
+    tex.parent.mkdir(parents=True)
+    tex.write_text(r"\title{Harbor: Moving Boats Safely}")
+    pdf(root / "runs/tfo_harbor/content_refinement_workdir/draft.pdf", "Working draft", 2)
+    pdf(root / "paper_output_research/note.pdf", "A short note", 1, (600, 800), 38, when=1_700_001_000)
+    return root
+
+
+@pytest.fixture(scope="session")
+def site(source, tmp_path_factory):
+    out = tmp_path_factory.mktemp("site") / "shelf"
+    works = shelf.build(str(source), str(out))
+    handler = functools.partial(Quiet, directory=str(out))
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield {"url": f"http://127.0.0.1:{server.server_port}/", "works": works, "out": out}
+    server.shutdown()
+
+
+@pytest.fixture(params=["chromium", "webkit"])
+def engine(request):
+    with sync_api.sync_playwright() as p:
+        # NEWSSTAND_WEBKIT / NEWSSTAND_CHROMIUM point at a browser that is already installed.
+        browser = getattr(p, request.param).launch(executable_path=os.getenv("NEWSSTAND_" + request.param.upper()))
+        yield browser
+        browser.close()
+
+
+@pytest.fixture
+def page(engine, site):
+    page = engine.new_page(viewport={"width": 1280, "height": 800})
+    page.set_default_timeout(8000)
+    page.problems = []
+    page.on("pageerror", lambda e: page.problems.append(str(e)))
+    page.on("console", lambda m: page.problems.append(m.text) if m.type == "error" else None)
+    page.on("response", lambda r: page.problems.append(f"{r.status} {r.url}") if r.status >= 400 else None)
+    page.goto(site["url"])
+    yield page
+    assert page.problems == []
+
+
+def test_finder_keeps_newest_build_and_real_names(site):
+    works = {w["slug"]: w for w in site["works"]}
+    assert list(works) == ["a-short-note", "harbor", "lantern"]          # newest first, no working drafts
+    assert works["harbor"]["title"] == "Harbor: Moving Boats Safely"
+    assert len(works["harbor"]["pages"]) == 5                             # the later build, not the run
+    assert works["lantern"]["name"] == "Lantern"                          # the cover says only "My Title"
+    assert works["a-short-note"]["name"] == ""                            # its cover already says it
+
+
+def test_refuses_to_overwrite_a_folder_it_did_not_make(source, tmp_path):
+    (tmp_path / "keep.txt").write_text("mine")
+    with pytest.raises(SystemExit):
+        shelf.build(str(source), str(tmp_path))
+    assert (tmp_path / "keep.txt").read_text() == "mine"
+
+
+def test_shelf_shows_every_work(page, site):
+    links = page.locator(".shelves a")
+    expect(links).to_have_count(len(site["works"]))
+    assert page.evaluate("[...document.images].every(i => i.complete && i.naturalWidth > 0)")
+    expect(page.locator(".shelves span")).to_have_text(["Harbor", "Lantern"])
+
+
+def test_open_turn_pages_and_close(page):
+    page.locator("#harbor").click()
+    reader, where = page.locator("#reader"), page.locator("#where")
+    expect(reader).to_be_visible()
+    expect(page.locator("#reader-title")).to_have_text("Harbor: Moving Boats Safely")
+    expect(where).to_have_text("1 of 5")
+    expect(page.locator("#prev")).to_be_disabled()
+    assert page.url.endswith("#harbor")
+
+    page.locator("#next").click()
+    expect(where).to_have_text("2 of 5")
+    page.keyboard.press("ArrowRight")
+    expect(where).to_have_text("3 of 5")
+    page.keyboard.press("End")
+    expect(where).to_have_text("5 of 5")
+    expect(page.locator("#next")).to_be_disabled()
+    page.locator("#prev").click()
+    expect(where).to_have_text("4 of 5")
+    # The page the counter names comes to rest in the middle of the screen, and it has loaded.
+    page.wait_for_function("""() => {
+      const r = document.querySelector('#pages').children[3].getBoundingClientRect();
+      return Math.abs(r.left + r.width / 2 - innerWidth / 2) < 2 && document.querySelector('#pages').children[3].naturalWidth > 0;
+    }""")
+    page.keyboard.press("Home")
+    expect(where).to_have_text("1 of 5")
+
+    page.locator("#close").click()
+    expect(reader).to_be_hidden()
+    assert "#" not in page.url
+    expect(page.locator("#harbor")).to_be_focused()
+    expect(page.locator("li.out")).to_have_count(0)
+
+
+def test_scrolling_updates_the_page_number(page):
+    page.locator("#lantern").click()
+    page.wait_for_timeout(600)
+    page.evaluate("() => { const p = document.querySelector('#pages'); p.scrollTo(p.children[4].offsetLeft - (p.clientWidth - p.children[4].offsetWidth) / 2, 0); }")
+    expect(page.locator("#where")).to_have_text("5 of 9")
+
+
+@pytest.mark.parametrize("way", ["escape", "back", "backdrop"])
+def test_other_ways_to_close(page, way):
+    page.locator("#lantern").click()
+    expect(page.locator("#reader")).to_be_visible()
+    page.wait_for_timeout(600)
+    if way == "escape":
+        page.keyboard.press("Escape")
+    elif way == "back":
+        page.go_back()
+    else:
+        page.mouse.click(30, 400)
+    expect(page.locator("#reader")).to_be_hidden()
+    assert "#" not in page.url
+
+
+def test_closing_mid_flight_leaves_a_working_shelf(page):
+    page.locator("#lantern").click()
+    page.keyboard.press("Escape")
+    expect(page.locator("#reader")).to_be_hidden()
+    expect(page.locator(".fly")).to_have_count(0)
+    page.locator("#harbor").click()
+    expect(page.locator("#reader-title")).to_have_text("Harbor: Moving Boats Safely")
+    expect(page.locator("#pages img")).to_have_count(5)
+    page.wait_for_timeout(600)
+    assert page.evaluate("getComputedStyle(document.querySelector('#pages').firstChild).visibility") == "visible"
+
+
+def test_single_page_work_has_nothing_to_turn(page):
+    page.locator("#a-short-note").click()
+    expect(page.locator("#where")).to_have_text("1 of 1")
+    expect(page.locator("#prev")).to_be_disabled()
+    expect(page.locator("#next")).to_be_disabled()
+
+
+def test_open_pdf_serves_the_original_file(page, site):
+    page.locator("#harbor").click()
+    href = page.locator("#pdf").get_attribute("href")
+    work = next(w for w in site["works"] if w["slug"] == "harbor")
+    with open(work["path"], "rb") as handle:
+        assert page.request.get(site["url"] + href).body() == handle.read()
+
+
+def test_link_opens_paper_and_unknown_link_does_not(page, site):
+    page.goto(site["url"] + "#lantern")
+    page.reload()
+    expect(page.locator("#reader-title")).to_have_text("Lantern")
+    page.locator("#close").click()
+    expect(page.locator("#reader")).to_be_hidden()
+    page.goto(site["url"] + "#nothing-here")
+    page.reload()
+    expect(page.locator("#reader")).to_be_hidden()
+
+
+def test_works_from_the_keyboard(page):
+    # Safari on a Mac moves between links with Option+Tab.
+    page.keyboard.press("Alt+Tab" if page.context.browser.browser_type.name == "webkit" else "Tab")
+    expect(page.locator("#a-short-note")).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(page.locator("#reader")).to_be_visible()
+
+
+@pytest.mark.parametrize("width,height", [(320, 640), (390, 844), (768, 1024), (1440, 900), (2560, 1300)])
+def test_fits_every_screen(page, width, height):
+    page.set_viewport_size({"width": width, "height": height})
+    assert page.evaluate("document.documentElement.scrollWidth") <= width
+    # Papers stand on the lip: the wall image and the grid must agree on the height of a bay.
+    row, wall = page.evaluate("""() => {
+      const s = document.querySelector('.shelves');
+      return [s.children[0].getBoundingClientRect().height, parseFloat(getComputedStyle(s).backgroundSize.split(' ')[1])];
+    }""")
+    assert abs(wall / 5 - row) < .05
+    page.locator("#harbor").click()
+    page.wait_for_timeout(600)
+    box = page.locator("#pages img").first.bounding_box()
+    assert box["x"] >= 0 and box["x"] + box["width"] <= width
+    assert box["y"] >= 0 and box["y"] + box["height"] <= height
+
+
+def test_reduced_motion_opens_at_once(engine, site):
+    page = engine.new_context(reduced_motion="reduce").new_page()
+    page.goto(site["url"])
+    page.locator("#harbor").click()
+    assert page.locator(".fly").count() == 0
+    expect(page.locator("#pages img").first).to_be_visible()
+
+
+def test_page_has_no_template_leftovers(site):
+    text = (site["out"] / "index.html").read_text()
+    assert "<!--items-->" not in text and "/*works*/" not in text
+    assert not re.search(r"https?://(?!www\.w3\.org)", text)      # nothing loads from another server

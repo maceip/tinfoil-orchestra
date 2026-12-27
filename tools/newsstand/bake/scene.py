@@ -138,7 +138,7 @@ def wood(tex, name, colour, off=(0, 0), flip=False, tone=1.0, carve=None, vscale
         mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
         l.new(r.outputs[0], mix.inputs["Factor"])
         l.new(out, mix.inputs[6])
-        mix.inputs[7].default_value = (.23, .15, .10, 1)
+        mix.inputs[7].default_value = (.13, .075, .045, 1)
         out = mix.outputs[2]
     l.new(out, b.inputs["Base Color"])
     ro = img("Rough", "Non-Color")
@@ -243,7 +243,7 @@ def engrave(sc, head, text, font, x, face, mat):
     cu.body, cu.size = text, .056
     cu.font = bpy.data.fonts.load(font)
     cu.align_x, cu.align_y = "LEFT", "CENTER"
-    cu.extrude, cu.bevel_depth, cu.bevel_resolution, cu.resolution_u = .0016, 0, 0, 24
+    cu.extrude, cu.bevel_depth, cu.bevel_resolution, cu.resolution_u = .0030, 0, 0, 24
     cu.space_character = 1.01
     o = bpy.data.objects.new("title", cu)
     sc.collection.objects.link(o)
@@ -296,7 +296,7 @@ PAPER = .84     # albedo of the blank sheet; the light map is divided by it
 
 
 def paper(sc, w, h, sheets, seed, bay=1):
-    """A stapled stack leaning on the back panel of a bay. Returns (front sheet, others)."""
+    """A stack of sheets leaning on the back panel of a bay, front page first."""
     rnd = random.Random(seed)
     z0 = -(bay + 1) * PITCH + LIP
     roll = math.radians(rnd.uniform(-.55, .55))
@@ -337,33 +337,11 @@ def paper(sc, w, h, sheets, seed, bay=1):
         o = bpy.data.objects.new(f"sheet{i}", me)
         sc.collection.objects.link(o)
         made.append(o)
-    if sheets == 1:
-        return made, None
-    # The staple, 14 mm in from the top left corner.
-    g = made[0].data.vertices[(ny - 3) * (nx + 1) + 3].co
-    n = made[0].data.polygons[(ny - 3) * nx + 3].normal
-    bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1)
-    for x in bm.verts:
-        x.co = Vector((x.co.x * .0125, x.co.y * .0009, x.co.z * .0007))
-    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=.0002, segments=2, affect="EDGES")
-    me = bpy.data.meshes.new("staple")
-    bm.to_mesh(me)
-    bm.free()
-    me.materials.append(flat("steel", (.62, .62, .64), .28, 1.0))
-    st = bpy.data.objects.new("staple", me)
-    st.rotation_mode = "QUATERNION"
-    n = n if n.y < 0 else -n
-    st.rotation_quaternion = n.to_track_quat("Z", "Y")
-    st.location = g + n * .0005
-    sc.collection.objects.link(st)
-    bpy.context.view_layer.update()
-    st.rotation_quaternion = st.rotation_quaternion @ __import__("mathutils").Quaternion((0, 0, 1), math.radians(45))
-    return made, st
+    return made
 
 
-def id_pass(sc, sheets, staple):
-    """Flat colours instead of light: front page -> (u, v, 1), other sheets -> blue .5, staple -> .25."""
+def id_pass(sc, sheets):
+    """Flat colours instead of light: front page -> (u, v, 1), other sheets -> blue .5."""
     def emit(name, rgb=None):
         m = bpy.data.materials.new(name)
         m.use_nodes = True
@@ -390,8 +368,6 @@ def id_pass(sc, sheets, staple):
     for o in sheets:
         o.data.materials[0] = rest
     sheets[0].data.materials[0] = emit("front")
-    if staple:
-        staple.data.materials[0] = emit("staple", (0, 0, .25))
     sc.world.node_tree.nodes["Background"].inputs[1].default_value = 0
     for o in sc.objects:
         if o.type == "LIGHT":

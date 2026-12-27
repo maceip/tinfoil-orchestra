@@ -35,6 +35,7 @@ SKIP = {"content_refinement_workdir", "latex_writeup", "raw_materials", "literat
 SPRITE = (816, 1008)
 PAPER = np.array([.84, .8358, .819], np.float32)
 PAGE_WIDTH = 1280
+NAME_LIMIT = 26        # letters that fit on the lip under one paper, on a phone
 
 
 # ---- finding the works ---------------------------------------------------------------
@@ -75,7 +76,7 @@ def tex_title(path):
 
 
 def pdf_title(doc):
-    """The largest type on the first page."""
+    """The largest type on the first page, and its size as a share of the page width."""
     lines = []
     for block in doc[0].get_text("dict")["blocks"]:
         for line in block.get("lines", []):
@@ -83,7 +84,7 @@ def pdf_title(doc):
             if spans:
                 lines.append((max(x["size"] for x in spans), "".join(x["text"] for x in line["spans"]).strip()))
     top = max((size for size, _ in lines), default=0)
-    return re.sub(r"\s+", " ", " ".join(text for size, text in lines if size > top - .4))
+    return re.sub(r"\s+", " ", " ".join(text for size, text in lines if size > top - .4)), top / doc[0].rect.width
 
 
 def is_blank_title(title):
@@ -97,7 +98,7 @@ def project_name(item):
     if m:
         return "arXiv %s.%s" % m.groups()
     words = name.replace("_", " ").replace("-", " ").split()
-    words = [{"ai": "AI", "llm": "LLM"}.get(w, w) for w in words]
+    words = [{"ai": "AI", "llm": "LLM", "esbt": "ESBT"}.get(w, w) for w in words]
     return (words[0][:1].upper() + words[0][1:] + " " + " ".join(words[1:])).strip()
 
 
@@ -121,14 +122,16 @@ def find_works(source):
                        else os.path.join(folder, stem + ".tex"))
                 with pymupdf.open(path) as doc:
                     title = tex_title(tex)
+                    printed, scale = pdf_title(doc)
                     if is_blank_title(title):
-                        title = pdf_title(doc)
+                        title = printed
                     pages = [page.get_text() for page in doc]
                     size = (doc[0].rect.width, doc[0].rect.height)
                 if is_blank_title(re.sub(r"\s", "", title).replace("MyTitle", "").replace("MYTITLE", "")):
                     title = ""
                 work = {"path": path, "item": item, "title": title or project_name(item or stem),
-                        "pages": pages, "size": size, "when": os.path.getmtime(path)}
+                        "pages": pages, "size": size, "when": os.path.getmtime(path),
+                        "project": project_name(item or stem), "readable": bool(title) and scale > .05}
                 key = item or slugify(title)
                 old = best.get(key)
                 if old is None or (work["when"], len(pages)) > (old["when"], len(old["pages"])):
@@ -142,8 +145,12 @@ def find_works(source):
         if inside or slugify(w["title"]) in titles:
             continue
         titles.add(slugify(w["title"]))
-        w["name"] = w["title"].split(":")[0].strip()
-        w["slug"] = slugify(w["name"])
+        short = w["title"].split(":")[0].strip()
+        w["slug"] = slugify(short)
+        # Engrave a name on the shelf only when the cover does not already show one you can read.
+        opening = re.split(r" (?:for|under|via|about|with|across|between|in|of) ", short)[0]
+        fits = [name for name in (short, opening) if len(name) <= NAME_LIMIT]
+        w["name"] = "" if w["readable"] else (fits or [w["project"]])[0]
         while w["slug"] in {k["slug"] for k in kept}:
             w["slug"] += "-b"
         kept.append(w)
@@ -228,9 +235,9 @@ def render_work(job):
 def item_html(w):
     e = {k: html.escape(str(v), quote=True) for k, v in w.items() if k in ("slug", "name", "title", "pose")}
     count = len(w["pages"])
+    name = f'<span aria-hidden="true">{e["name"]}</span>' if w["name"] else ""
     return f"""<li style="--shade:url(assets/shade-{e['pose']}.webp)">
-<a href="pdf/{e['slug']}.pdf" id="{e['slug']}" title="{e['title']}"><img src="covers/{e['slug']}.webp" width="{SPRITE[0]}" height="{SPRITE[1]}" alt="{e['title']}, {count} page{'s' if count != 1 else ''}"></a>
-<span aria-hidden="true">{e['name']}</span></li>"""
+<a href="pdf/{e['slug']}.pdf" id="{e['slug']}" title="{e['title']}"><img src="covers/{e['slug']}.webp" width="{SPRITE[0]}" height="{SPRITE[1]}" alt="{e['title']}, {count} page{'s' if count != 1 else ''}"></a>{name}</li>"""
 
 
 def build(source, out):
@@ -268,7 +275,7 @@ def main():
     source, out = os.path.abspath(args.source), os.path.abspath(args.out)
     works = build(source, out)
     for w in works:
-        print("%-46s %3d pages  %s" % (w["name"][:46], len(w["pages"]), os.path.relpath(w["path"], source)))
+        print("%-46s %3d pages  %s" % (w["title"][:46], len(w["pages"]), os.path.relpath(w["path"], source)))
     print("%d works -> %s" % (len(works), os.path.join(out, "index.html")))
 
 
