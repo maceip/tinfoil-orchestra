@@ -180,6 +180,20 @@ def test_closing_mid_flight_leaves_a_working_shelf(page):
     assert page.evaluate("getComputedStyle(document.querySelector('#pages').firstChild).visibility") == "visible"
 
 
+def test_paper_in_flight_already_shows_its_page(page):
+    page.evaluate("""() => {
+      const animate = Element.prototype.animate;
+      window.flown = [];
+      Element.prototype.animate = function (...a) { flown.push(this.complete && this.naturalWidth > 0); return animate.apply(this, a); };
+    }""")
+    page.locator("#lantern").click()
+    page.wait_for_function("flown.length === 1")
+    page.wait_for_function("getComputedStyle(document.querySelector('#pages').firstChild).visibility === 'visible'")
+    page.locator("#close").click()
+    expect(page.locator("#reader")).to_be_hidden()
+    assert page.evaluate("flown") == [True, True]
+
+
 def test_single_page_work_has_nothing_to_turn(page):
     page.locator("#a-short-note").click()
     expect(page.locator("#where")).to_have_text("1 of 1")
@@ -226,6 +240,8 @@ def test_fits_every_screen(page, width, height):
     assert abs(wall / 5 - row) < .05
     page.locator("#harbor").click()
     page.wait_for_timeout(600)
+    left, name, right = (page.locator(s).bounding_box() for s in ("#close", "#reader-title", "#pdf"))
+    assert left["x"] + left["width"] <= name["x"] and name["x"] + name["width"] <= right["x"]
     box = page.locator("#pages img").first.bounding_box()
     assert box["x"] >= 0 and box["x"] + box["width"] <= width
     assert box["y"] >= 0 and box["y"] + box["height"] <= height
