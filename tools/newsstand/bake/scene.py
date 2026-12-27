@@ -200,7 +200,7 @@ def cabinet(sc, tex, half, walls=False, title=None, font=None, title_x=0.0, rows
     """Bay 0 is the top one. Its lower lip ends at v = -ROW, the header's lower edge at v = 0."""
     rnd = random.Random(7)
     top = LIP  # z of the header board's lower edge is 0; the first shelf sits one pitch down
-    for k in range(-1, rows + 1):
+    for k in range(-1, rows):
         z = -(k + 1) * PITCH + LIP      # walking surface of shelf k
         # Back panel: its own sheet per bay, a shade darker than the shelves.
         voff = [0.02, .40, .74, .55, .21][k % 5]
@@ -210,6 +210,10 @@ def cabinet(sc, tex, half, walls=False, title=None, font=None, title_x=0.0, rows
             continue
         lip = wood(tex, f"shelf{k}", HONEY, (rnd.random(), [.62, .33, .86, .47, .10][k % 5]), tone=1.12)
         board(sc, f"shelf{k}", (-half, 0, z - LIP), (half, DEPTH, z), lip, radius=.0032)
+    # The plinth under the last shelf, set back so the lip throws a shadow on it.
+    foot = -rows * PITCH
+    board(sc, "plinth", (-half, .012, foot - .3), (half, .03, foot + .002),
+          wood(tex, "plinth", HONEY, (.44, .52), tone=1.0))
     face = -.007
     hm = wood(tex, "header", HONEY, (.12, .29), tone=1.10, carve=face if title else None)
     head = board(sc, "header", (-half, face, 0), (half, DEPTH, HEADER + .03), hm, radius=.0032)
@@ -297,14 +301,14 @@ def paper(sc, w, h, sheets, seed, bay=1):
     z0 = -(bay + 1) * PITCH + LIP
     roll = math.radians(rnd.uniform(-.55, .55))
     curl, bow, sag = rnd.uniform(.006, .015), rnd.uniform(.0015, .004), rnd.uniform(.002, .0045)
-    gap = .00042
+    gap = .0005
     white = flat("sheet", (PAPER, PAPER * .995, PAPER * .975), .62)
     up, out = Vector((0, math.sin(LEAN), math.cos(LEAN))), Vector((0, -math.cos(LEAN), math.sin(LEAN)))
     nx, ny = 48, 64
     made = []
     for i in range(sheets):                      # sheet 0 is the front page
         k = i / max(sheets - 1, 1)
-        dx, db = (rnd.uniform(-.0007, .0007), rnd.uniform(0, .0006)) if i else (0, 0)
+        dx, db = (i * .00016 + rnd.uniform(-.0005, .0009), rnd.uniform(0, .0006)) if i else (0, 0)
         turn = rnd.uniform(-.0016, .0016) if i else 0
         c = curl * (1 - .72 * k) * (1 if i == 0 else rnd.uniform(.75, 1))
         me = bpy.data.meshes.new(f"sheet{i}")
@@ -333,6 +337,8 @@ def paper(sc, w, h, sheets, seed, bay=1):
         o = bpy.data.objects.new(f"sheet{i}", me)
         sc.collection.objects.link(o)
         made.append(o)
+    if sheets == 1:
+        return made, None
     # The staple, 14 mm in from the top left corner.
     g = made[0].data.vertices[(ny - 3) * (nx + 1) + 3].co
     n = made[0].data.polygons[(ny - 3) * nx + 3].normal
@@ -384,7 +390,8 @@ def id_pass(sc, sheets, staple):
     for o in sheets:
         o.data.materials[0] = rest
     sheets[0].data.materials[0] = emit("front")
-    staple.data.materials[0] = emit("staple", (0, 0, .25))
+    if staple:
+        staple.data.materials[0] = emit("staple", (0, 0, .25))
     sc.world.node_tree.nodes["Background"].inputs[1].default_value = 0
     for o in sc.objects:
         if o.type == "LIGHT":
