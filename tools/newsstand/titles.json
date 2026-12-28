@@ -1,0 +1,128 @@
+{
+  "when-batching-stops-working": {
+    "page": "c38d6dcc8d363442",
+    "kind": "Lab note",
+    "cue": "Our timer cut bytes by 15.4% but always missed the 40 ms deadline",
+    "title": "We saved 15.4% on bytes but missed the 40 ms target every time"
+  },
+  "batching-edits-across-pauses-and-bursts": {
+    "page": "66d2289279c3630e",
+    "kind": "Manuscript",
+    "cue": "Send the first edit after a pause right away and batch the rest",
+    "title": "Send the first edit after a pause right away and batch the rest"
+  },
+  "what-changes-at-10-ms-between-edits": {
+    "page": "af32d4864912ce4a",
+    "kind": "Brief",
+    "cue": "What does waiting save when edits are 10 ms apart?",
+    "title": "What does waiting save when edits are 10 ms apart?"
+  },
+  "when-should-an-editor-skip-the-timer": {
+    "page": "7ad48629241b668c",
+    "kind": "Note 02",
+    "cue": "Why wait 25 ms for a second keystroke that never comes?",
+    "title": "Why wait 25 ms for a second keystroke that never comes?"
+  },
+  "should-a-text-editor-wait-for-64-edits": {
+    "page": "ab0734e7c3d2bc09",
+    "kind": "Note 01",
+    "cue": "In one session the editor beat our batches of 64 edits",
+    "title": "In one session the editor beat our batches of 64 edits"
+  },
+  "transaction-boundaries-and-encoded-update-size": {
+    "page": "902b30aa805ce290",
+    "kind": "Manuscript",
+    "cue": "Splitting a transaction to fit 64 edits can cost more bytes",
+    "title": "Splitting a transaction to fit 64 edits can cost more bytes"
+  },
+  "two-minutes-apart-a-year-out-of-place": {
+    "page": "527f46cc9fcda439",
+    "kind": "Field test",
+    "cue": "December's tokens showed up in January",
+    "title": "December's tokens showed up in January"
+  },
+  "recap": {
+    "page": "bb0f897814329b11",
+    "kind": "Draft",
+    "cue": "Making a year in review video without uploading raw coding logs",
+    "title": "Making a year in review video without uploading raw coding logs"
+  },
+  "position-identifiers-under-repeated-insertion-in": {
+    "page": "9f3c5ac0adb4880d",
+    "kind": "Review",
+    "cue": "ESBT used less memory for middle inserts but more for appends",
+    "title": "ESBT used less memory for middle inserts but more for appends"
+  },
+  "bounded-identifier-growth-for-collaborative-editing-via-the": {
+    "page": "cf6b571b34f7ef81",
+    "kind": "Draft",
+    "cue": "How big do IDs get when everyone types in the same spot?",
+    "title": "How big do IDs get when everyone types in the same spot?"
+  },
+  "what-four-automated-checks-can-establish-about-a-coding": {
+    "page": "151d9efe3033bc4a",
+    "kind": "Case study",
+    "cue": "How much can 15 frames tell us about an 820-frame video?",
+    "title": "How much can 15 frames tell us about an 820-frame video?"
+  },
+  "desk": {
+    "page": "4a3215045b241659",
+    "kind": "Draft",
+    "cue": "Moving a coding session to another machine and resuming it there",
+    "title": "Move a coding session to another machine and resume it there"
+  },
+  "the-provenance-gap": {
+    "page": "96af8ddb05ca31de",
+    "kind": "Draft",
+    "cue": "The signature checks out. Does the software work?",
+    "title": "Signature checks out. Does the software work?"
+  },
+  "tatewari": {
+    "page": "866340cc86d82f0f",
+    "kind": "Incomplete",
+    "cue": "The event is in the log. Did anything catch it?",
+    "title": "The event is in the log. Did anything catch it?"
+  },
+  "scalpel": {
+    "page": "2fbb2a5b8936659b",
+    "kind": "Draft",
+    "cue": "What verifiers miss by checking one instruction at a time",
+    "title": "What verifiers miss by checking one instruction at a time"
+  },
+  "unified-interception-for-agentic-commerce": {
+    "page": "65ca9b81745648bf",
+    "kind": "Draft",
+    "cue": "Who can stop a shopping agent at checkout?",
+    "title": "Who can stop a shopping agent at checkout?"
+  },
+  "nightfall": {
+    "page": "a8c6ea245c971c7a",
+    "kind": "Draft",
+    "cue": "Can we reproduce the issue the scanner flagged?",
+    "title": "Can we reproduce the issue the scanner flagged?"
+  },
+  "home-ai-lab": {
+    "page": "e2d0d4d4d493ef04",
+    "kind": "Draft",
+    "cue": "Which models actually run on this device?",
+    "title": "Which models actually run on this device?"
+  },
+  "ratcheted-verification": {
+    "page": "96a9ff7378d2b957",
+    "kind": "Draft",
+    "cue": "How much of the browser are we still taking on faith?",
+    "title": "How much of the browser are we still taking on faith?"
+  },
+  "agentic-workflow-integrity": {
+    "page": "382f38794a6ad64e",
+    "kind": "Draft",
+    "cue": "The agent usually runs this command. Did I ask it to?",
+    "title": "The agent usually runs this command. Did I ask it to?"
+  },
+  "expressivity-in-the-loop": {
+    "page": "bb2166746df3455f",
+    "kind": "Draft",
+    "cue": "Let the agent search its own history",
+    "title": "Let the agent search its own history"
+  }
+}

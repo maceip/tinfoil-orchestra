@@ -16,3 +16,4 @@ rich
 streamlit
 thefuzz
 tqdm
+typst==0.15.2
