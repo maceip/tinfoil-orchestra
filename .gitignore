@@ -6,3 +6,6 @@ datasets/*
 paper_output*
 *.zip
 .h3tmp/
+
+# Private headline suggestions from voice
+tools/newsstand/*.proposed.json

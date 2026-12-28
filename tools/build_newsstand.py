@@ -1,9 +1,8 @@
-"""Build the newsstand: every finished PDF, standing on a wooden shelf.
+"""Build an offline newsstand of illustrated volumes and individual papers.
 
-Finds the finished PDFs, keeps the newest build of each work, renders its real first page
-as a paper on the shelf and its pages for the reader, and writes a static site that opens
-from disk or any web server. The cabinet is already baked (tools/newsstand/assets), so
-this needs only PyMuPDF, OpenCV and NumPy.
+The volume catalog groups related PDFs. Each volume opens with a typeset cover and
+linked contents. Unassigned papers remain available individually. Building uses
+PyMuPDF, Typst, OpenCV and NumPy.
 
     python tools/build_newsstand.py                   # writes newsstand_site/index.html
     python tools/build_newsstand.py --source ~/papers --out /tmp/shelf
@@ -17,6 +16,7 @@ import shutil
 import subprocess
 import sys
 from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -26,6 +26,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 KIT = os.path.join(HERE, "newsstand")
 ASSETS = os.path.join(KIT, "assets")
 sys.path.insert(0, KIT)
+import headlines  # noqa: E402
+import volumes  # noqa: E402
 from tone import linear, tone  # noqa: E402
 
 ROOTS = ("runs", "paper_output_review", "paper_output_checked", "paper_output_research")
@@ -111,6 +113,9 @@ def find_works(source):
     best = {}
     for root in ROOTS:
         for folder, dirs, files in os.walk(os.path.join(source, root)):
+            if "rejected" in files:
+                dirs.clear()
+                continue
             dirs[:] = sorted(d for d in dirs if d not in SKIP)
             for name in sorted(files):
                 if not name.endswith(".pdf"):
@@ -215,18 +220,22 @@ def write(path, rgb8, quality):
 
 
 def render_work(job):
-    path, slug, pose, out = job
+    path, slug, pose, out, headline = job
     folder = os.path.join(out, "pages", slug)
     os.makedirs(folder)
     sizes = []
     with pymupdf.open(path) as doc:
+        if headline:
+            headlines.typeset(doc[0], headline)
         art = (np.clip(cover(doc[0], pose), 0, 1) * 255 + .5).astype(np.uint8)
         write(os.path.join(out, "covers", slug + ".webp"), art, 90)
         for i, page in enumerate(doc, 1):
             px = raster(page, PAGE_WIDTH)
             write(os.path.join(folder, "%02d.webp" % i), px, 82)
             sizes.append([px.shape[1], px.shape[0]])
-    shutil.copyfile(path, os.path.join(out, "pdf", slug + ".pdf"))
+    dest = os.path.join(out, "pdf", slug + ".pdf")
+    if path != dest:
+        shutil.copyfile(path, dest)
     return sizes
 
 
@@ -235,19 +244,23 @@ def render_work(job):
 def item_html(w):
     e = {k: html.escape(str(v), quote=True) for k, v in w.items() if k in ("slug", "name", "title", "pose")}
     count = len(w["pages"])
+    details = e["name"] if "kind" in w else f"{count} page{'s' if count != 1 else ''}"
+    label = f'{e["title"]} · {details}'
     name = f'<span aria-hidden="true">{e["name"]}</span>' if w["name"] else ""
     return f"""<li style="--shade:url(assets/shade-{e['pose']}.webp)">
-<a href="pdf/{e['slug']}.pdf" id="{e['slug']}" title="{e['title']}"><img src="covers/{e['slug']}.webp" width="{SPRITE[0]}" height="{SPRITE[1]}" alt="{e['title']}, {count} page{'s' if count != 1 else ''}"></a>{name}</li>"""
+<a href="pdf/{e['slug']}.pdf" id="{e['slug']}" title="{label}"><img src="covers/{e['slug']}.webp" width="{SPRITE[0]}" height="{SPRITE[1]}" alt="{label}"></a>{name}</li>"""
 
 
-def build(source, out):
+def build(source, out, *, titles=None, voice=()):
     works = find_works(source)
     if not works:
         sys.exit("No finished PDFs under %s (looked in %s)" % (source, ", ".join(ROOTS)))
-    pick_poses(works)
     marker = os.path.join(out, ".newsstand")
     if os.path.isdir(out) and os.listdir(out) and not os.path.exists(marker):
         sys.exit("%s is not empty and was not made by this tool. Choose another --out." % out)
+    headlines.apply_titles(works, titles or Path(KIT) / "titles.json", voice)
+    works = volumes.group(works)
+    pick_poses(works)
     shutil.rmtree(out, ignore_errors=True)
     for name in ("covers", "pages", "pdf"):
         os.makedirs(os.path.join(out, name))
@@ -255,11 +268,21 @@ def build(source, out):
     with open(os.path.join(out, ".gitignore"), "w", encoding="utf-8") as handle:
         handle.write("*\n")          # the papers are unreleased: never commit the built site
     shutil.copytree(ASSETS, os.path.join(out, "assets"), ignore=shutil.ignore_patterns("poses"))
+    for work in works:
+        if "book" in work:
+            volumes.bind(work, Path(out) / "pdf")
     with ProcessPoolExecutor() as pool:
-        sizes = list(pool.map(render_work, [(w["path"], w["slug"], w["pose"], out) for w in works]))
+        jobs = [(w["path"], w["slug"], w["pose"], out, w["title"] if "kind" in w and "book" not in w else None)
+                for w in works]
+        sizes = list(pool.map(render_work, jobs))
     data = {w["slug"]: {"title": w["title"], "pages": s} for w, s in zip(works, sizes)}
+    for work in works:
+        if "book" in work:
+            data[work["slug"]]["contents"] = work["book"]["contents"]
     with open(os.path.join(KIT, "index.html"), encoding="utf-8") as handle:
         page = handle.read()
+    if len(works) == 6 and all("book" in w for w in works):
+        page = page.replace("<main class=\"case\">", "<main class=\"case collection\">")
     page = page.replace("<!--items-->", "\n".join(item_html(w) for w in works))
     page = page.replace("/*works*/{}", json.dumps(data, ensure_ascii=False).replace("</", "<\\/"))
     with open(os.path.join(out, "index.html"), "w", encoding="utf-8") as handle:
@@ -270,12 +293,19 @@ def build(source, out):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--source", default=main_checkout())
-    ap.add_argument("--out", default=os.path.join(main_checkout(), "newsstand_site"))
+    ap.add_argument("--out")
+    ap.add_argument("--titles", type=Path, help="Local headline catalog (default: tools/newsstand/titles.json)")
+    ap.add_argument("--voice", nargs="+", metavar="SLUG",
+                    help="Ask voice to rewrite just these titles and preview the proposals")
     args = ap.parse_args()
-    source, out = os.path.abspath(args.source), os.path.abspath(args.out)
-    works = build(source, out)
+    default_site = "newsstand_preview" if args.voice else "newsstand_site"
+    source = os.path.abspath(args.source)
+    out = os.path.abspath(args.out or os.path.join(main_checkout(), default_site))
+    works = build(source, out, titles=args.titles, voice=args.voice)
     for w in works:
-        print("%-46s %3d pages  %s" % (w["title"][:46], len(w["pages"]), os.path.relpath(w["path"], source)))
+        for member in w.get("members", []):
+            print(f'  {member["slug"]}  {member["title"]}')
+        print(f'{w["slug"]}  {len(w["pages"])} pages  {w["title"]}  {os.path.relpath(w["path"], source)}')
     print("%d works -> %s" % (len(works), os.path.join(out, "index.html")))
 
 

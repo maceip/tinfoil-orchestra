@@ -1,16 +1,32 @@
 # Newsstand
 
-A shelf of every finished PDF, in the style of Apple's old Newsstand.
+The private shelf mixes short notes, manuscripts and older drafts. Page counts refer to the PDF in the reader. A three-page lab note can have its own replication kit, while a manuscript can combine the evidence from several experiments. The research inbox in `paper_output_research/inbox/index.html` links the experiments, raw data and kits.
 
 ```sh
 python tools/build_newsstand.py          # writes newsstand_site/, then open newsstand_site/index.html
 ```
 
-It needs PyMuPDF, OpenCV and NumPy. It looks in `runs/` and the `paper_output_*` folders, skips working files and history, and keeps the newest build of each work. A PDF whose pages are all bound into a longer one is left out. Newest work stands first.
+It needs PyMuPDF, OpenCV, NumPy and Typst. It looks in `runs/` and the `paper_output_*` folders, skips working files and history, and keeps the newest build of each work. A PDF whose pages are all bound into a longer one is left out. The numbered volumes come first, followed by any unassigned papers.
 
-Each cover is the real first page. A name is engraved on the shelf only when the cover does not show a title large enough to read, which includes papers still printed with the template's "My Title". Those take their project name.
+The builder skips runs marked `rejected`. The shelf and reader use the reviewed headlines in `tools/newsstand/titles.json`. Each headline is keyed by the original link and a fingerprint of the first page. If the first page changes, the printed title or project name returns pending review. The builder typesets the headline on previews of known layouts. **Original PDF** always opens a byte-for-byte copy of the source.
 
-The papers are unreleased, so the built site ignores itself in Git. Nothing here publishes it.
+## Illustrated volumes
+
+From the main checkout run `.venv/bin/python .worktrees/newsstand/tools/build_newsstand.py`. Select a cover, then **Contents** to choose a paper. The first two pages link to the volume PDF. A paper links to its original PDF. Old paper links still go directly to the first page of that paper. Page numbers include the cover and contents.
+
+`tools/newsstand/volumes.json` assigns each paper slug to one subject. Order determines the contents page, which fits eight entries. Keep both title lines short. Each key has an original watercolor in `tools/newsstand/plates/` generated with the built-in image tool. The prompt set in `plates/prompts.json` pairs the shared direction with each subject. The visual reference is [Raoul Dufy’s 1927 watercolor](https://onlineonly.christies.com/s/joie-de-vivre-modern-art-riviera/raoul-dufy-1877-1953-1/90724). Rebuilding uses only local files. Typst sets the cover and contents in Bodoni 72, Baskerville and IBM Plex Sans, with Libertinus fallbacks. Inspect the two opening pages if the fonts change.
+
+## Using voice
+
+Ordinary builds work offline. To preview new wording for specific items, use the slug from the build output or the reader URL. From the main checkout with the newsstand worktree in place, run
+
+```sh
+.venv/bin/python .worktrees/newsstand/tools/build_newsstand.py --voice desk tatewari
+```
+
+This creates `newsstand_preview/index.html` and a separate `titles.proposed.json` beside the catalog. The regular shelf and catalog stay unchanged. For a different catalog use `--titles PATH`. The installed Prosode command needs `voice --titles --out FILE`. It sends the selected one-line cues and personal style examples to Tinker. Usage may be billed. The builder supplies no paper bodies or clipboard contents.
+
+For a new entry the cue defaults to the extracted title. For a vague title, put a concrete, supported finding or question in the cue and use the proposal as input with `--titles`. Check the subject, units, denominator, conditions and certainty against the evidence. A question must stay a question. The voice checks can miss changes in meaning. Copy approved entries to the reviewed catalog and rebuild without `--voice`. Keep unpublished studies and proposals private. No build publishes the shelf.
 
 ## The cabinet
 

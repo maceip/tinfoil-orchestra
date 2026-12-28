@@ -1,0 +1,53 @@
+{
+  "editing": {
+    "number": "I",
+    "title": ["Two Writers,", "One Page"],
+    "subtitle": "Sharing edits without making the other person wait",
+    "color": "#135564",
+    "papers": [
+      "when-batching-stops-working",
+      "batching-edits-across-pauses-and-bursts",
+      "what-changes-at-10-ms-between-edits",
+      "when-should-an-editor-skip-the-timer",
+      "should-a-text-editor-wait-for-64-edits",
+      "transaction-boundaries-and-encoded-update-size",
+      "position-identifiers-under-repeated-insertion-in",
+      "bounded-identifier-growth-for-collaborative-editing-via-the"
+    ]
+  },
+  "recap": {
+    "number": "II",
+    "title": ["A Year", "in Code"],
+    "subtitle": "Turning private coding logs into a film",
+    "color": "#962e22",
+    "papers": ["two-minutes-apart-a-year-out-of-place", "what-four-automated-checks-can-establish-about-a-coding", "recap"]
+  },
+  "agents": {
+    "number": "III",
+    "title": ["Picking Up", "Where I Left Off"],
+    "subtitle": "Taking an agent’s work from one machine to another",
+    "color": "#263c70",
+    "papers": ["desk", "expressivity-in-the-loop", "home-ai-lab"]
+  },
+  "permission": {
+    "number": "IV",
+    "title": ["Did I Ask", "for That?"],
+    "subtitle": "Who gets to approve an agent’s next move?",
+    "color": "#963421",
+    "papers": ["agentic-workflow-integrity", "unified-interception-for-agentic-commerce"]
+  },
+  "detection": {
+    "number": "V",
+    "title": ["What the", "Logs Miss"],
+    "subtitle": "Checking what scanners and signatures can tell us",
+    "color": "#492956",
+    "papers": ["the-provenance-gap", "nightfall", "tatewari"]
+  },
+  "verification": {
+    "number": "VI",
+    "title": ["One Check", "at a Time"],
+    "subtitle": "How much of a browser can we prove correct?",
+    "color": "#175543",
+    "papers": ["ratcheted-verification", "scalpel"]
+  }
+}

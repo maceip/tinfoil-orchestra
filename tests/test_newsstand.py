@@ -6,6 +6,8 @@
 """
 import functools
 import http.server
+import json
+from pathlib import Path
 import os
 import re
 import sys
@@ -241,7 +243,13 @@ def test_fits_every_screen(page, width, height):
     page.locator("#harbor").click()
     page.wait_for_timeout(600)
     left, name, right = (page.locator(s).bounding_box() for s in ("#close", "#reader-title", "#pdf"))
-    assert left["x"] + left["width"] <= name["x"] and name["x"] + name["width"] <= right["x"]
+    assert left["x"] >= 0 and right["x"] + right["width"] <= width
+    assert name["x"] >= 0 and name["x"] + name["width"] <= width
+    if width <= 560:
+        assert left["x"] + left["width"] <= right["x"]
+        assert name["y"] >= max(b["y"] + b["height"] for b in (left, right))
+    else:
+        assert left["x"] + left["width"] <= name["x"] and name["x"] + name["width"] <= right["x"]
     box = page.locator("#pages img").first.bounding_box()
     assert box["x"] >= 0 and box["x"] + box["width"] <= width
     assert box["y"] >= 0 and box["y"] + box["height"] <= height
@@ -259,3 +267,114 @@ def test_page_has_no_template_leftovers(site):
     text = (site["out"] / "index.html").read_text()
     assert "<!--items-->" not in text and "/*works*/" not in text
     assert not re.search(r"https?://(?!www\.w3\.org)", text)      # nothing loads from another server
+
+
+def test_voice_proposals_are_separate_and_do_not_read_the_clipboard(source, tmp_path, monkeypatch):
+    works = shelf.find_works(source)
+    catalog = tmp_path / "titles.json"
+    catalog.write_text("{}")
+
+    def voice(args, *, input, **kwargs):
+        assert args[:3] == ["voice", "--titles", "--out"]
+        assert input == "Harbor: Moving Boats Safely\nLantern"
+        Path(args[-1] + ".json").write_text(json.dumps([
+            {"source": "Harbor: Moving Boats Safely", "output": "Can we move the boats safely?", "problem": None},
+            {"source": "Lantern", "output": "A new claim", "problem": "new fact"},
+        ]))
+
+    monkeypatch.setattr(shelf.subprocess, "run", voice)
+    shelf.headlines.apply_titles(works, catalog, ["harbor", "lantern"])
+    assert catalog.read_text() == "{}"
+    assert works[1]["slug"] == "harbor"
+    assert works[1]["title"] == "Can we move the boats safely?"
+    assert works[1]["name"] == "Draft · 5 pages"
+    assert works[2]["title"] == "Lantern"
+    # An offline build can reuse reviewed titles, except after the source changes.
+    proposals = catalog.with_suffix(".proposed.json")
+    works = shelf.find_works(source)
+    works[2]["pages"][0] += "Revised version"
+    shelf.headlines.apply_titles(works, proposals)
+    assert works[1]["title"] == "Can we move the boats safely?"
+    assert "kind" not in works[2]
+
+
+def test_voice_rejects_misaligned_results(source, tmp_path, monkeypatch):
+    def wrong_order(args, **kwargs):
+        Path(args[-1] + ".json").write_text('[{"source":"Another paper"}]')
+
+    monkeypatch.setattr(shelf.subprocess, "run", wrong_order)
+    with pytest.raises(ValueError, match="different set"):
+        shelf.headlines.apply_titles(shelf.find_works(source), tmp_path / "titles.json", ["harbor"])
+    assert not list(tmp_path.iterdir())
+
+
+def test_rejected_run_is_skipped(tmp_path):
+    folder = tmp_path / "paper_output_research/inbox/weekly/bad"
+    pdf(folder / "academic/draft.pdf", "Rejected", 1)
+    (folder / "rejected").touch()
+    assert shelf.find_works(tmp_path) == []
+
+
+def test_preview_title_leaves_the_document_body_and_original_alone(tmp_path):
+    path = tmp_path / "note.pdf"
+    pdf(path, "TINFOIL / Research", 1, (600, 800))
+    original = path.read_bytes()
+    with pymupdf.open(path) as doc:
+        page = doc[0]
+        body = pymupdf.Rect(0, 165, 600, 800)
+        before = page.get_pixmap(clip=body).samples
+        shelf.headlines.typeset(page, "How long did we wait?")
+        assert "How long did we wait?" in " ".join(page.get_text().split())
+        assert before == page.get_pixmap(clip=body).samples
+    assert path.read_bytes() == original
+
+
+@pytest.fixture(scope="session")
+def bound(tmp_path_factory):
+    root = tmp_path_factory.mktemp("bound")
+    for slug, pages in [("desk", 2), ("home_ai_lab", 3)]:
+        pdf(root / "runs" / ("tfo_" + slug) / "final_paper.pdf", "My Title", pages)
+    out = root / "shelf"
+    works = shelf.build(str(root), str(out))
+    assert len(works) == 1
+    return root, out, works[0]
+
+
+def test_volume_with_contents_and_untouched_originals(bound):
+    root, out, volume = bound
+    assert volume["slug"] == "volume-agents"
+    with pymupdf.open(out / "pdf/volume-agents.pdf") as doc:
+        assert len(doc) == 7
+        assert doc[0].get_images() and "Picking Up" in doc[0].get_text()
+        assert [link["page"] for link in doc[1].get_links()] == [2, 4]
+        assert [row[2] for row in doc.get_toc()] == [1, 2, 3, 5]
+        assert "tfo_desk" in doc[2].get_text()
+        assert "tfo_home_ai_lab" in doc[4].get_text()
+    for member in volume["members"]:
+        assert (out / "pdf" / (member["slug"] + ".pdf")).read_bytes() == Path(member["path"]).read_bytes()
+
+
+@pytest.mark.parametrize("width", [320, 1366])
+def test_reader_jumps_to_selected_paper_and_preserves_its_link(bound, engine, width):
+    _, out, volume = bound
+    page = engine.new_page(viewport={"width": width, "height": 800}, reduced_motion="reduce")
+    page.set_default_timeout(5000)
+    page.goto((out / "index.html").as_uri())
+    expect(page.locator(".shelves a")).to_have_count(1)
+    page.locator("#volume-agents").click()
+    expect(page.locator("#where")).to_have_text("1 of 7")
+    expect(page.locator("#pdf")).to_have_attribute("href", "pdf/volume-agents.pdf")
+    page.locator("#index").click()
+    expect(page.locator("#where")).to_have_text("2 of 7")
+    page.locator(".contents a").last.click()
+    expect(page.locator("#where")).to_have_text("5 of 7")
+    expect(page.locator("#pdf")).to_have_attribute("href", "pdf/home-ai-lab.pdf")
+    assert page.url.endswith("#home-ai-lab")
+    page.reload()
+    expect(page.locator("#reader-title")).to_have_text("Home AI lab")
+    expect(page.locator("#where")).to_have_text("5 of 7")
+    page.locator("#index").click()
+    page.locator("#index").click()
+    expect(page.locator("#where")).to_have_text("1 of 7")
+    page.locator("#close").click()
+    expect(page.locator("#reader")).to_be_hidden()
