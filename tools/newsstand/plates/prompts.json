@@ -1,11 +1,117 @@
 {
-  "style": "Create a single original landscape-format 5:4 watercolor illustration on warm ivory laid paper, seen squarely from above, flat high resolution scan with the painting occupying nearly the whole sheet. The artist reference for the treatment is Raoul Dufy (1877-1953), Le pin à Golfe-Juan, 1927. Match that specific luminous, abbreviated, playful hand. Sparse almost childlike calligraphic gestures of aubergine, Payne's grey and near-black brush ink floating loose from translucent pools of emerald and turquoise, cobalt sea stipples, rust vermilion accents and a faint lilac hill. Repeated triplets of little hooked marks, scallops, dry parallel hatching and liquid blooms. Lots of breathing space and exposed cream paper within forms. Work quickly with a big wet brush, an economical drawing full of movement, charmingly unstable perspective. One clear monumental silhouette legible when very small, surrounded by much smaller landscape details. Avoid contemporary clip art, photorealism, vector outlines, smooth digital fills, gradients, realism, detailed academic watercolor and poster graphics. No letters, text, numbers, signatures, monograms, border, mockup or frame. The image is only the illustration. Subject: ",
-  "subjects": {
-    "editing": "Two writers working together at a round cafe table under an enormous wind-bent umbrella pine. Small seated adult figures in cobalt blue and warm terracotta jackets share one long open notebook on a table, overlooking the glittering Mediterranean. One points to the page, the other writes. The elegant twisting trunk and tree crown are the main graphic shapes of the composition. Pools of brilliant cool viridian-green and lilac. A warm and playful scene of collaboration.",
-    "recap": "One striking vermilion and blue 1920s film projector with two large round open spoked reels seen in profile, on a balcony. A curling length of film unspools across the foreground, the little frames containing a sequence of emerald umbrella pines and a tiny red sailboat moving through the seasons. Sea and hills beyond. This is about making a movie from a year of memories.",
-    "agents": "A single extravagant open ochre and red travel suitcase standing on a Riviera railway platform. Inside the suitcase is an ingenious miniature working writer's desk with a rich deep turquoise portable typewriter, paper, a little blue desk lamp and a stack of notebooks. A few sketchy train windows, distant cypress trees and a strip of sea beyond. The idea is taking your whole working memory with you from place to place.",
-    "permission": "A vivid Riviera open-air fruit market. A single huge raised open human palm signaling stop in the near foreground at left, with a navy striped sleeve. At right, an exchange interrupted, a hand holding a small orange above a basket full of oranges beside a little brass scale. A jaunty scalloped red and white stall awning across the top. Tiny customers and cypresses in background. Distinct graphic silhouettes, visually clear. A purchase needs permission.",
-    "detection": "One tall slender scarlet-and-ivory striped lighthouse on a tiny emerald headland against azure water, towering above a very small dark sailboat that slips just outside the broad unpainted pale yellow triangular beam. A violet cloudy twilight sky, violet rocks, glints of cobalt. The lighthouse is dominant. A study of what a watchful system can miss.",
-    "verification": "An elegant stone aqueduct under construction spanning two steep emerald hillsides on the French Riviera. Large repeating arches, one missing its central keystone, here suspended from a slender vermilion timber crane above the opening. A tiny boat far below and flecks of cerulean water. Strong rhythm, one arc after the next. A metaphor for testing one component at a time."
-  }
+  "volumes": {
+    "editing": {
+      "style": "alt_style",
+      "subject": "Still life of a desktop computer seen obliquely. The single glass monitor is a great tilted ultramarine rectangle, glowing with gestural marks from two writers in charcoal and vermilion, and the keyboard a scatter of cobalt brush strokes at the bottom."
+    },
+    "recap": {
+      "style": "volume_style",
+      "subject": "A monumental, abstract year of source code history. A cascading git commit graph sweeps diagonally across the paper. Three thick irregular cobalt brush tracks branch, merge and turn corners through dense sequences of black ink commit dots and small turquoise rectangles like time slices of digital video. A long vermilion thread slices them. Make the marks structural, no actual film or camera."
+    },
+    "agents": {
+      "style": "volume_style",
+      "subject": "A massive tilted globe without stand, its loose cobalt meridians and pools of translucent turquoise forming continents. Strong black network vertices and sweeping ink edges leap across and around the globe, with one striking red packet following a route from one machine to another. Suspended in open cream paper, bold and iconic like a modernist drawing of international network traffic."
+    },
+    "permission": {
+      "style": "volume_style",
+      "subject": "An AI agent asking for permission to execute a transaction. An immense sharply recognizable black arrow mouse cursor cuts diagonally up through stacked translucent overlapping terminal windows, toward a vermilion interrupt bar. A few rows of turquoise lozenges as abstract tokens. Strong negative space and a dramatic collision of scale."
+    },
+    "detection": {
+      "style": "alt_style",
+      "subject": "An enormous rectangular blue computer monitor at the left of the page, its glass patterned with many small lines of ink, abstract marks like a log file. A single vermilion row of square data points emerges through the other side. Clean and sparse."
+    },
+    "verification": {
+      "style": "alt_style",
+      "subject": "An aerial view of a silicon chip. A tilted lavender square with hundreds of intricate green rectangular shapes, and short calligraphic pin marks fanning out into delicate cobalt ribbons on the paper."
+    }
+  },
+  "papers": {
+    "when-batching-stops-working": {
+      "style": "paper_style",
+      "subject": "A vermilion step waveform clips across a black horizontal threshold on an oscilloscope, tiny cobalt square samples trailing in its wake."
+    },
+    "batching-edits-across-pauses-and-bursts": {
+      "style": "alt_style",
+      "subject": "A single giant cobalt keyboard switch seen from the side in section, a cascade of compressed emerald packet rectangles springs away from its right edge."
+    },
+    "what-changes-at-10-ms-between-edits": {
+      "style": "paper_style",
+      "subject": "Two facing brackets of a logic analyzer trace enclose a short train of ten percussive rectangular pulses on turquoise paper, like digital Morse code."
+    },
+    "when-should-an-editor-skip-the-timer": {
+      "style": "paper_style",
+      "subject": "An open mechanical stopwatch with irregular blue tick marks in place of numerals on top of a single oversize computer key on a cream field, still life, artful simplification."
+    },
+    "should-a-text-editor-wait-for-64-edits": {
+      "style": "paper_style",
+      "subject": "A computer memory buffer as a dense square matrix of eight rows and eight columns of cobalt squares overflowing the last corner into a red data bus."
+    },
+    "transaction-boundaries-and-encoded-update-size": {
+      "style": "paper_style",
+      "subject": "An exploded network packet split into two halves, two ochre header blocks and dense dark binary stripe payload, with a bright red fault line down the middle."
+    },
+    "two-minutes-apart-a-year-out-of-place": {
+      "style": "paper_style",
+      "subject": "A CPU clock out of sync. Two superposed black circular clock dials with a single dislocated red hand, intersecting a rising cobalt square wave."
+    },
+    "recap": {
+      "style": "paper_style",
+      "subject": "A loose black spiral of digital video frames like a coiled ribbon of small blue rectangles circles a large orange triangular play button, with translucent sea green shapes in the center."
+    },
+    "position-identifiers-under-repeated-insertion-in": {
+      "style": "paper_style",
+      "subject": "A red caret inserted in the middle of a densely packed horizontal band of blue memory cells, forcing them into two uneven fan-like stacks."
+    },
+    "bounded-identifier-growth-for-collaborative-editing-via-the": {
+      "style": "paper_style",
+      "subject": "An immense black branching binary tree drawn as a computer pointer graph with angular forks, tiny square leaves, every path crowding into a single crimson node."
+    },
+    "what-four-automated-checks-can-establish-about-a-coding": {
+      "style": "paper_style",
+      "subject": "A sweeping field of little video thumbnails, each a rectangular dash of cobalt arranged in curving rows. A single enormous hand drawn black magnifier inspects just three frames in red."
+    },
+    "desk": {
+      "style": "paper_style",
+      "subject": "Two offset laptop computers at opposite corners of the paper. A brilliant orange loop links their blue screens, which mirror a single green text caret. Dramatic scale."
+    },
+    "the-provenance-gap": {
+      "style": "paper_style",
+      "subject": "A black cryptographic fingerprint whorl breaks apart into square pixels at the corner of a microchip, a red fault cuts through."
+    },
+    "tatewari": {
+      "style": "paper_style",
+      "subject": "One crimson event spike almost lost among a jagged dense field of dark telemetry traces, under a huge tilted turquoise ellipse."
+    },
+    "scalpel": {
+      "style": "paper_style",
+      "subject": "A diagonal procession of computer logic gate symbols, large curved and angular outlines, running in parallel across bright ivory paper. Several blue pathways run left to right, joined by a single emphatic red arc over the top of the composition. An elegant abstraction of the flow of information."
+    },
+    "unified-interception-for-agentic-commerce": {
+      "style": "paper_style",
+      "subject": "A tilted computer display with the graphic outline of a shopping cart in deep cobalt. An orange mouse arrow hovers above it. Elegant and spare."
+    },
+    "nightfall": {
+      "style": "paper_style",
+      "subject": "A ghostly double exposure of the same sweep on two overlapping blue CRT scopes, just one showing a sharp crimson echo."
+    },
+    "home-ai-lab": {
+      "style": "paper_style",
+      "subject": "A small disassembled AI workstation, dark GPU board with two large fan rotors, model weights hovering above as a delicate lattice of blue and red nodes."
+    },
+    "ratcheted-verification": {
+      "style": "paper_style",
+      "subject": "A huge browser window with three tiny dots high on the left, its lower half dissolves into a dense angular scaffolding of logic gates."
+    },
+    "agentic-workflow-integrity": {
+      "style": "paper_style",
+      "subject": "A single slanted command prompt symbol and a rectangular block cursor, blue and black, fill the paper. A small vermilion pause button above them. Bare cream paper."
+    },
+    "expressivity-in-the-loop": {
+      "style": "paper_style",
+      "subject": "A dense looping spiral of previous agent conversations drawn as tiny rectangular token blocks around a black search lens, a thin red trace retrieves one block."
+    }
+  },
+  "paper_style": "A single abstract watercolor on ivory cotton rag paper in the unmistakable modernist hand of Raoul Dufy, horizontal 5:4. A serious technical journal illustration in extreme close-up. The entire composition consists ONLY of this computing motif and blank paper. No setting, no landscape, absolutely no trees, horizon, plants, water, sky, buildings, people or scenery. Nothing decorative. The subject dominates the page. A loose freehand drawing floats across separate swaths of translucent pigment. Broken near-black brush lines pool and taper, calligraphic aubergine and indigo, feathery viridian and mint puddles, sharp vermilion and ultramarine marks, small groups of commas, and vivid expanses of ivory negative space. No lettering, no typography, no signature, no border. ",
+  "volume_style": "Paint a single original landscape 5:4 watercolor plate for a serious computer science journal. The sole visual reference is Raoul Dufy, Le pin à Golfe-Juan (1927), for the painter's hand and palette alone. Replace the landscape completely with this modern subject. Preserve the particular separation of color and drawing: luminous, loose pools of emerald, watery malachite, mint and turquoise beside patches of bare aged ivory paper, bright cobalt dabs, deep aubergine and charcoal black calligraphic pressure strokes, warm rust-red accents, muted lavender dry-brushed hatching. Confident, extremely economical gesture and irregular rhythm, repeated threes of loose comma-shaped marks. Sparse high-contrast shapes loosely registered against transparent colour fields. Expressive simplification. Large dynamic asymmetrical silhouette legible small. Full bleed flat scan, only artwork, no cover mockup, no text, numbers, border, letters, labels, signature or logo. No people, trees, scenery, mascots, cartoon, children's illustration, photorealism, glossy 3D, stock art, gridded infographic, vector styling or neon. ",
+  "alt_style": "An original fine art watercolor for the cover of an academic computing journal, in the style of Raoul Dufy’s Le pin à Golfe-Juan (1927). Horizontal 5:4. Unpainted, textured ivory paper shines through irregular patches of emerald, watery malachite, mint and turquoise. Free, confident black and aubergine calligraphy in counterpoint to the loose washes. Rhythmic groups of cobalt dabs, touches of warm rust and dry brushed lilac hatching. Bold asymmetry. Only the painting, edge to edge, no text, signature or frame. "
 }

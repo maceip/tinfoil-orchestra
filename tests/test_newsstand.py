@@ -425,15 +425,86 @@ def test_public_edition_uses_reviewed_originals_only(tmp_path):
     for path in originals.glob("*.pdf"):
         (incoming / path.name).write_bytes(path.read_bytes())
     pdf(incoming / "unlisted.pdf", "Unlisted", 1)
+    with pytest.raises(ValueError, match="Assign.*unlisted"):
+        shelf.edition(incoming)
+    (incoming / "unlisted.pdf").unlink()
     works = shelf.edition(incoming)
-    assert len(works) == 21
-    assert "unlisted" not in {work["slug"] for work in works}
+    assert {w["slug"] for w in works} == {p.stem for p in originals.glob("*.pdf")}
     shelf.headlines.apply_titles(works, Path(shelf.KIT) / "titles.json")
     assert all("kind" in work for work in works)
-    assert [len(v["members"]) for v in shelf.volumes.group(works)] == [8, 3, 3, 2, 3, 2]
+    assert not shelf.illustrations(works, incoming, True)
+    for work in works:
+        plate = shelf.cv2.imread(str(work["plate"]))
+        assert plate is not None and plate.shape[1] >= 600
+    catalog = json.loads((Path(shelf.KIT) / "volumes.json").read_text())
+    assert [len(v["members"]) for v in shelf.volumes.group(works)] == [
+        len(spec["papers"]) for spec in catalog.values()]
     pdf(incoming / "desk.pdf", "Unexpected revision", 1)
     with pytest.raises(ValueError, match="headline.*desk"):
         shelf.build(str(incoming), str(tmp_path / "output"), published=True)
     (incoming / "desk.pdf").unlink()
     with pytest.raises(ValueError, match="Missing original PDF: desk"):
         shelf.edition(incoming)
+
+
+def test_new_research_and_art_queue(tmp_path):
+    base = tmp_path / "paper_output_research"
+    lab = tmp_path / "lab"
+    pdf(base / "newsstand/Covers.pdf", "Old cover proof", 1)
+    weekly = base / "inbox/weekly/2026-12-28"
+    pdf(weekly / "article.pdf", "New brief", 1)
+    pdf(lab / "work/today/editorial.pdf", "New experiment", 2)
+    assert shelf.find_works(tmp_path, lab) == []
+    (weekly / "complete").touch()
+    outcome = base / "antigravity/today/outcome.txt"
+    outcome.parent.mkdir(parents=True)
+    outcome.write_text("Ready for review\n")
+    assert len(shelf.find_works(tmp_path)) == 1
+    works = shelf.find_works(tmp_path, lab)
+    assert len(works) == 2
+    assert len(shelf.volumes.group(works)[0]["members"]) == 2
+    queue = shelf.illustrations(works, tmp_path, False)
+    assert {item["slug"] for item in queue} == {"new-brief", "new-experiment"}
+    for i, item in enumerate(queue):
+        path = Path(item["destination"])
+        path.parent.mkdir(parents=True, exist_ok=True)
+        assert shelf.cv2.imwrite(str(path), shelf.np.full((80, 100, 3), 100 * i, dtype="uint8"))
+    assert not shelf.illustrations(works, tmp_path, False)
+    assert len(shelf.illustrations(works, tmp_path, True)) == 2
+    one, two = (Path(item["destination"]) for item in queue)
+    two.write_bytes(one.read_bytes())
+    with pytest.raises(ValueError, match="repeated"):
+        shelf.illustrations(works, tmp_path, False)
+
+
+def test_multiple_contents_pages_and_imprint(tmp_path):
+    weekly = tmp_path / "paper_output_research/inbox/weekly/done"
+    for i in range(11):
+        pdf(weekly / f"{i}.pdf", f"Timer experiment {i}", 1)
+    (weekly / "complete").touch()
+    volume, = shelf.volumes.group(shelf.find_works(tmp_path))
+    shelf.volumes.bind(volume, tmp_path)
+    with pymupdf.open(volume["path"]) as doc:
+        assert len(doc) == 14
+        assert all("llm.express" in doc[i].get_text() for i in range(3))
+        assert [len(doc[i].get_links()) for i in (1, 2)] == [8, 3]
+        links = [link for i in (1, 2) for link in doc[i].get_links()]
+        for link, entry in zip(links, volume["book"]["contents"], strict=True):
+            assert entry["page"] == link["page"] + 1
+            assert entry["title"] in doc[link["page"]].get_text()
+
+
+def test_standalone_art_changes_only_the_jacket(tmp_path):
+    original = tmp_path / "runs/demo/final_paper.pdf"
+    pdf(original, "Another study", 2)
+    out = tmp_path / "shelf"
+    work, = shelf.build(str(tmp_path), str(out))
+    jacket = out / "covers/another-study.webp"
+    before = jacket.read_bytes()
+    item, = shelf.illustrations([work], tmp_path, False)
+    path = Path(item["destination"])
+    path.parent.mkdir(parents=True)
+    path.write_bytes((Path(shelf.KIT) / "plates/papers/desk.webp").read_bytes())
+    shelf.build(str(tmp_path), str(out))
+    assert before != jacket.read_bytes()
+    assert (out / "pdf/another-study.pdf").read_bytes() == original.read_bytes()

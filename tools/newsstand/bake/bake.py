@@ -24,7 +24,7 @@ FONT = os.path.join(HERE, "cabin-bold.ttf")
 WALL_PPM, SPRITE_PPM, OVER = 1600, 2400, 2
 SIDE = .22                 # width of a side wall and the shade it throws
 CELL = .34                 # width of a paper sprite, a little more than a bay
-TITLE = "Tinfoil Orchestra"
+TITLE = "llm.express"
 FORMATS = {"letter": (612, 792), "press": (600, 800)}   # points
 
 
