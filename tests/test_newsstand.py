@@ -362,19 +362,78 @@ def test_reader_jumps_to_selected_paper_and_preserves_its_link(bound, engine, wi
     page.goto((out / "index.html").as_uri())
     expect(page.locator(".shelves a")).to_have_count(1)
     page.locator("#volume-agents").click()
-    expect(page.locator("#where")).to_have_text("1 of 7")
-    expect(page.locator("#pdf")).to_have_attribute("href", "pdf/volume-agents.pdf")
-    page.locator("#index").click()
-    expect(page.locator("#where")).to_have_text("2 of 7")
-    page.locator(".contents a").last.click()
-    expect(page.locator("#where")).to_have_text("5 of 7")
+    expect(page.locator("#volume")).to_be_visible()
+    expect(page.locator("#reader")).to_be_hidden()
+    expect(page.locator("#volume-pdf")).to_have_attribute("href", "pdf/volume-agents.pdf")
+    expect(page.locator("#papers .read")).to_have_count(2)
+    assert page.locator("#volume").evaluate("v => v.scrollWidth === v.clientWidth")
+    assert page.locator("#volume").evaluate("v => !v.getAnimations({subtree:true}).length")
+    for link, member in zip(page.locator(".download").all(), volume["members"], strict=True):
+        expect(link).to_have_attribute("href", "pdf/" + member["slug"] + ".pdf")
+        assert (out / link.get_attribute("href")).read_bytes() == Path(member["path"]).read_bytes()
+    page.locator(".read").last.click()
+    expect(page.locator("#where")).to_have_text("1 of 3")
+    expect(page.locator("#pages img").first).to_have_attribute("src", "pages/volume-agents/05.webp")
     expect(page.locator("#pdf")).to_have_attribute("href", "pdf/home-ai-lab.pdf")
+    page.keyboard.press("End")
+    expect(page.locator("#where")).to_have_text("3 of 3")
+    expect(page.locator("#next")).to_be_disabled()
     assert page.url.endswith("#home-ai-lab")
     page.reload()
     expect(page.locator("#reader-title")).to_have_text("Home AI lab")
-    expect(page.locator("#where")).to_have_text("5 of 7")
-    page.locator("#index").click()
-    page.locator("#index").click()
-    expect(page.locator("#where")).to_have_text("1 of 7")
+    expect(page.locator("#where")).to_have_text("1 of 3")
     page.locator("#close").click()
     expect(page.locator("#reader")).to_be_hidden()
+    expect(page.locator(".read").last).to_be_focused()
+    page.locator("#shelf").click()
+    expect(page.locator("#volume")).to_be_hidden()
+
+
+def test_volume_spreads_and_restores_papers(bound, engine):
+    _, out, _ = bound
+    page = engine.new_page(viewport={"width": 1280, "height": 720})
+    page.set_default_timeout(5000)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto((out / "index.html").as_uri())
+    page.locator("#volume-agents").click()
+    page.wait_for_function("document.querySelector('.read img').getAnimations().length > 0")
+    first = page.locator(".read img").first
+    start = first.bounding_box()
+    page.wait_for_function("!document.querySelector('#volume').getAnimations({subtree:true}).length")
+    end = first.bounding_box()
+    assert abs(start["x"]-end["x"]) + abs(start["y"]-end["y"]) > 5
+    assert page.locator("#papers").evaluate("g => [...g.querySelectorAll('img')].every(i => i.naturalWidth)")
+    page.locator(".read").first.click()
+    expect(page.locator("#where")).to_have_text("1 of 2")
+    page.go_back()
+    expect(page.locator("#reader")).to_be_hidden()
+    expect(page.locator("#volume")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.locator("#volume")).to_be_hidden()
+    expect(page.locator("#volume-agents")).to_be_focused()
+    page.locator("#volume-agents").click()
+    page.keyboard.press("Escape")
+    expect(page.locator("#volume")).to_be_hidden()
+    assert not errors
+
+
+def test_public_edition_uses_reviewed_originals_only(tmp_path):
+    originals = Path(ROOT) / "publications"
+    incoming = tmp_path / "input"
+    incoming.mkdir()
+    for path in originals.glob("*.pdf"):
+        (incoming / path.name).write_bytes(path.read_bytes())
+    pdf(incoming / "unlisted.pdf", "Unlisted", 1)
+    works = shelf.edition(incoming)
+    assert len(works) == 21
+    assert "unlisted" not in {work["slug"] for work in works}
+    shelf.headlines.apply_titles(works, Path(shelf.KIT) / "titles.json")
+    assert all("kind" in work for work in works)
+    assert [len(v["members"]) for v in shelf.volumes.group(works)] == [8, 3, 3, 2, 3, 2]
+    pdf(incoming / "desk.pdf", "Unexpected revision", 1)
+    with pytest.raises(ValueError, match="headline.*desk"):
+        shelf.build(str(incoming), str(tmp_path / "output"), published=True)
+    (incoming / "desk.pdf").unlink()
+    with pytest.raises(ValueError, match="Missing original PDF: desk"):
+        shelf.edition(incoming)

@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <title>Tinfoil Orchestra newsstand</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
 <link rel="preload" as="image" href="assets/wall.webp" media="(min-width: 700px)">
 <style>
 @font-face{font-family:Cabin;src:url(assets/cabin.woff2) format("woff2");font-weight:500 700;font-display:swap}
@@ -88,17 +87,64 @@ button,.bar a{font:600 16px/1 Cabin,"Gill Sans",sans-serif;cursor:pointer;touch-
 .bar button:hover,.bar a:hover{background:linear-gradient(rgba(60,28,6,.92),rgba(88,46,14,.9))}
 :is(.bar,.turn) :focus-visible{outline:3px solid #ffe9b8;outline-offset:2px}
 .pages{display:flex;gap:24px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding:20px max(16px,calc(50vw - var(--w) / 2));scroll-padding:0;outline:0;overscroll-behavior:contain}
-.pages img,.contents{object-fit:contain;flex:none;display:block;width:var(--w);height:var(--h);scroll-snap-align:center;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.5),0 12px 34px rgba(0,0,0,.45);align-self:center}
+.pages img{object-fit:contain;flex:none;display:block;width:var(--w);height:var(--h);scroll-snap-align:center;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.5),0 12px 34px rgba(0,0,0,.45);align-self:center}
 .bar .actions{display:flex;gap:8px}
-.bar [hidden]{display:none}
-.pages .contents{overflow:auto;background:#fff9ea;color:#172632;box-sizing:border-box;
-  padding:calc(var(--w) * .065);font-family:Baskerville,Georgia,serif;overscroll-behavior-y:contain}
-.contents h3{margin:0 0 4%;font:normal max(25px,calc(var(--w)*.083))/1.05 "Bodoni 72",Baskerville,Georgia,serif}
-.contents a{border-top:1px solid #1b5c6270;text-decoration:none;display:grid;align-items:center;gap:3px 8px;
-  padding:2% 0;grid-template-columns:1fr auto;color:inherit;font-size:max(15px,calc(var(--w)*.031));line-height:1.15}
-.contents a:hover,.contents a:focus-visible{color:#11515b;background:#efe9da}
-.contents small{color:#135564;font:600 max(10px,calc(var(--w)*.017))/1.2 Cabin,sans-serif;letter-spacing:.12em;text-transform:uppercase}
-.contents em{grid-row:1/3;grid-column:2;color:#135564}
+/* A volume opens on a warm paper surface above the cabinet. */
+#volume{overflow-y:auto;overscroll-behavior:contain;background:#f8f2e5;
+  background-image:radial-gradient(ellipse at 42% 20%,#fffdf5aa,transparent 78%),linear-gradient(100deg,#b8945614,transparent 20%,#b894560d);
+  color:#292319;--pad:clamp(20px,4vw,82px);--edge:#59452a35}
+#volume[open]{display:block}
+#volume::backdrop{background:transparent}
+#volume a,#volume button{color:inherit;text-decoration:none}
+#volume :focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.folio{max-width:1640px;margin:auto;padding:0 var(--pad) 28px}
+.binding{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:18px;border-bottom:1px solid var(--edge);
+  padding-block:clamp(14px,2.4vh,30px)}
+.binding button,.binding a{padding:10px 0;border:none;background:none;justify-self:start;font:600 16px Cabin,sans-serif}
+.binding a{justify-self:end}
+#volume :is(.binding a,button,.download):hover{text-decoration:underline;text-underline-offset:4px}
+.jacket{display:flex;align-items:center;gap:20px}
+#jacket{display:block;width:clamp(52px,7.8vh,90px);aspect-ratio:3/4;object-fit:cover;box-shadow:-1px 2px 3px #24160433,0 6px 12px #34240d26;transform:rotate(-5deg)}
+#volume-name{font:normal clamp(27px,3vw,52px)/1.07 "Baskerville",Georgia,serif;letter-spacing:-.03em;margin:4px 0 0}
+#edition{color:var(--accent);text-transform:uppercase;letter-spacing:.16em;font-size:12px;font-weight:700}
+#papers{--thumb:clamp(180px,min(24vw,46dvh),480px);
+  display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));align-content:center;
+  column-gap:clamp(20px,3vw,58px);row-gap:clamp(24px,4vh,60px);min-height:77dvh;
+  padding-top:clamp(22px,4vh,60px);margin:auto;max-width:calc(var(--columns) * 395px)}
+#papers.many{--thumb:clamp(125px,min(16vw,calc(34dvh - 102px)),340px)}
+.paper{display:flex;flex-direction:column;align-items:stretch}
+.read{display:flex;align-items:center;flex-direction:column;gap:clamp(12px,2vh,22px);text-align:center;flex:1}
+.read img{display:block;height:var(--thumb);width:auto;max-width:95%;object-fit:contain;object-position:center;background:white;
+  box-shadow:0 1px 3px #3822023d,1px 3px #fff,1px 4px 2px #8f7a5a66,0 10px 23px -6px #40200355;
+  transition:transform .28s cubic-bezier(.2,.8,.24,1)}
+.paper-title{font:normal clamp(19px,1.55vw,26px)/1.12 Baskerville,Georgia,serif;letter-spacing:-.018em;text-wrap:balance;max-width:32ch}
+.read:hover .paper-title,.read:focus-visible .paper-title{color:var(--accent)}
+@media(hover:hover){.read:hover img{transform:translateY(-5px) rotate(-1.3deg)}}
+.paper-meta{display:flex;align-items:center;justify-content:center;gap:10px;color:#685d4b;font-size:14px;margin-top:3px}
+#volume .download{color:var(--accent);font-weight:700;padding:7px 3px}
+.paper-meta span::after{content:"·";padding-left:12px}
+@media(max-width:980px){
+  .paper-title{font-size:17px}
+  .binding{gap:10px}
+  #papers{--thumb:min(31vw,36dvh)}
+}
+@media(max-width:760px){
+  #volume{--pad:18px}
+  .binding{grid-template-columns:1fr 1fr;gap:6px;padding:4px 0 16px}
+  .binding button,.binding a{font-size:15px;min-height:42px}
+  .binding a{grid-column:2;grid-row:1}
+  .jacket{grid-column:1/-1;gap:16px;justify-content:center}
+  #jacket{width:48px}
+  #volume-name{font-size:clamp(21px,5.7vw,32px)}
+  #edition{font-size:10px}
+  #papers,#papers.many{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 18px;min-height:0;
+    --thumb:min(42vw,224px);padding-top:24px}
+  .paper-title{font-size:clamp(16px,4vw,20px)}
+  .paper-meta{gap:4px;font-size:13px}
+  .paper-meta span::after{padding-left:7px}
+  .download{min-height:36px}
+}
+
 .turn{display:flex;justify-content:center;align-items:center;gap:20px;padding:0 16px 14px;color:#fff1d8}
 .turn p{margin:0;min-width:7.5em;text-align:center;font-variant-numeric:tabular-nums}
 .turn button{width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,236,200,.16);color:inherit;display:grid;place-items:center}
@@ -122,10 +168,24 @@ button,.bar a{font:600 16px/1 Cabin,"Gill Sans",sans-serif;cursor:pointer;touch-
 </main>
 <div class="lamp"></div>
 
+<dialog id="volume" aria-labelledby="volume-name">
+<div class="folio">
+  <div class="binding">
+    <button id="shelf" type="button">← Shelf</button>
+    <div class="jacket">
+      <div id="cover-slot"></div>
+      <div><div id="edition"></div><h2 id="volume-name"></h2></div>
+    </div>
+    <a id="volume-pdf" title="Grab the full volume">Volume PDF ↗</a>
+  </div>
+  <div id="papers"></div>
+</div>
+</dialog>
+
 <dialog id="reader" aria-labelledby="reader-title">
 <div class="bar">
 <div class="actions"><button id="close" type="button">Shelf</button>
-<button id="index" type="button" hidden>Contents</button></div>
+</div>
 <h2 id="reader-title"></h2>
 <a id="pdf" href="#" title="Original PDF with its printed title">Original PDF</a>
 </div>
@@ -142,20 +202,27 @@ button,.bar a{font:600 16px/1 Cabin,"Gill Sans",sans-serif;cursor:pointer;touch-
 const works = /*works*/{};
 const papers = new Map();
 for (const [volume, work] of Object.entries(works)) {
-  for (const entry of work.contents || []) papers.set(entry.slug, {volume, page:entry.page - 1});
+  for (const entry of work.contents || []) {
+    const start = entry.page - 1;
+    papers.set(entry.slug, {...entry, volume, start, pages:work.pages.slice(start,start+entry.length)});
+  }
 }
 const $ = id => document.getElementById(id);
 const reader = $('reader'), pages = $('pages');
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 let slug = null, at = 0, flight = null, run = 0;
 
-const count = () => works[slug].pages.length;
-const src = (s, i) => `pages/${s}/${String(i + 1).padStart(2, '0')}.webp`;
+const current = () => papers.get(slug) || works[slug];
+const count = () => current().pages.length;
+const src = (s, i) => {
+  const paper = papers.get(s);
+  return `pages/${paper?.volume || s}/${String((paper?.start || 0) + i + 1).padStart(2, '0')}.webp`;
+};
 
 // Fit one whole page between the plank and the page buttons.
 function fit() {
   if (!slug) return;
-  const [w, h] = works[slug].pages[0];
+  const [w, h] = current().pages[0];
   const pad = innerWidth <= 560 ? 24 : 40;
   const high = pages.clientHeight - pad, wide = Math.min(innerWidth - 32, high * w / h);
   pages.style.setProperty('--w', Math.floor(wide) + 'px');
@@ -170,18 +237,6 @@ function show(i, smooth) {
 }
 
 function mark() {
-  const work = works[slug], items = work.contents;
-  const entry = items?.find(item => at >= item.page - 1 && at < item.page - 1 + item.length);
-  $('reader-title').textContent = entry?.title || work.title;
-  $('index').hidden = !items;
-  $('index').textContent = at === 1 ? 'Cover' : 'Contents';
-  $('pdf').textContent = items && !entry ? 'Volume PDF' : 'Original PDF';
-  $('pdf').title = items && !entry ? 'Download the complete volume' : 'Original PDF with its printed title';
-  $('pdf').href = `pdf/${entry?.slug || slug}.pdf`;
-  if (items) {
-    pages.children[1].inert = at !== 1;
-    fit();
-  }
   $('where').textContent = `${at + 1} of ${count()}`;
   $('prev').disabled = at === 0;
   $('next').disabled = at === count() - 1;
@@ -190,7 +245,7 @@ function mark() {
 // The paper leaves the shelf and becomes the first page; on closing it goes back.
 function fly(from, to, lean, done) {
   flight?.();
-  if (still.matches || !from.width) return done();
+  if (still.matches || !from.width || !to.width || from.bottom < 0 || from.top > innerHeight) return done();
   const im = new Image();
   im.src = src(slug, at);
   im.className = 'fly';
@@ -205,42 +260,143 @@ function fly(from, to, lean, done) {
   move.onfinish = flight;
 }
 
-function contentsPage(items) {
-  const list = document.createElement('nav');
-  list.className = 'contents';
-  list.setAttribute('aria-label','Volume contents');
-  const heading = document.createElement('h3');
-  heading.textContent = 'Contents';
-  list.append(heading);
-  for (const item of items) {
-    const a = document.createElement('a');
-    a.href = '#' + item.slug;
-    const label = document.createElement('small'), number = document.createElement('em');
-    label.textContent = item.kind;
-    number.textContent = item.page;
-    a.append(label, number, document.createTextNode(item.title));
-    a.onclick = e => {
-      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      e.preventDefault();
-      pages.focus({preventScroll:true});
-      history.replaceState(null, '', '#' + item.slug);
-      show(item.page - 1);
-    };
-    list.append(a);
-  }
-  return list;
+const volume = $('volume'), grid = $('papers');
+let group = null, closing = null;
+const card = s => grid.querySelector('[data-slug="' + CSS.escape(s) + '"]');
+
+function buildGallery(s) {
+  const work = works[s], items = work.contents;
+  $('volume-name').textContent = work.title;
+  $('edition').textContent = `Volume ${work.number} · ${items.length} ${items.length === 1 ? 'paper' : 'papers'}`;
+  const jacket = new Image();
+  jacket.id = 'jacket';
+  jacket.alt = '';
+  jacket.src = src(s, 0);
+  $('cover-slot').replaceChildren(jacket);
+  $('volume-pdf').href = `pdf/${s}.pdf`;
+  volume.style.setProperty('--accent', work.color);
+  grid.style.setProperty('--columns', Math.min(4, items.length));
+  grid.classList.toggle('many', items.length > 4);
+  grid.replaceChildren(...items.map(item => {
+    const paper = document.createElement('article');
+    paper.className = 'paper';
+    const read = document.createElement('a');
+    read.className = 'read';
+    read.dataset.slug = item.slug;
+    read.href = '#' + item.slug;
+    const image = new Image();
+    image.src = `previews/${item.slug}.webp`;
+    image.alt = '';
+    image.style.aspectRatio = work.pages[item.page - 1].join(' / ');
+    const title = document.createElement('span');
+    title.className = 'paper-title';
+    title.textContent = item.title;
+    read.append(image, title);
+    const meta = document.createElement('div'), length = document.createElement('span');
+    meta.className = 'paper-meta';
+    length.textContent = `${item.length} ${item.length === 1 ? 'page' : 'pages'}`;
+    const pdf = document.createElement('a');
+    pdf.className = 'download';
+    pdf.href = `pdf/${item.slug}.pdf`;
+    pdf.textContent = 'PDF ↗';
+    pdf.setAttribute('aria-label', 'Original PDF · ' + item.title);
+    meta.append(length, pdf);
+    paper.append(read, meta);
+    return paper;
+  }));
 }
 
-function open(s, initial = 0) {
-  if (slug === s) return show(initial);
+// Measure once, then let the compositor carry the cover and each sheet.
+// On return the last sheet leaves first and the cover settles last.
+function spread(returning) {
+  const origin = $(group).getBoundingClientRect();
+  const cover = $('jacket');
+  const sheets = [...grid.querySelectorAll('img')];
+  const targets = [cover, ...sheets].map(el => el.getBoundingClientRect());
+  const motions = [];
+  const total = 620 + (sheets.length - 1) * 37;
+  function animate(el, frames, duration, delay = 0) {
+    motions.push(el.animate(frames, {
+      duration:returning ? duration / 1.8 : duration,
+      delay:returning ? (total - duration - delay) / 1.8 : delay,
+      direction:returning ? 'reverse' : 'normal', easing:'cubic-bezier(.22,.75,.22,1)', fill:'both'
+    }));
+  }
+  animate(volume, [{opacity:0},{opacity:1}], 290);
+  animate(cover, [
+    {transform:fromShelf(targets[0], 0)}, {transform:'rotate(-5deg)'}
+  ], 560);
+  function fromShelf(rect, angle) {
+    const dx = origin.left + origin.width / 2 - rect.left - rect.width / 2;
+    const dy = origin.top + origin.height / 2 - rect.top - rect.height / 2;
+    return `translate3d(${dx}px,${dy}px,0) rotate(${angle}deg) scale(${origin.width/rect.width})`;
+  }
+  sheets.forEach((img, i) => {
+    const tilt = (i - (sheets.length - 1) / 2) * 3;
+    const delay = 70 + 37 * i;
+    animate(img, [
+      {transform:fromShelf(targets[i + 1], tilt),opacity:0},
+      {opacity:1,offset:.24},
+      {transform:'translate3d(0,0,0) rotate(0deg) scale(1)',opacity:1}
+    ], 550, delay);
+    for (const label of img.closest('.paper').querySelectorAll('.paper-title,.paper-meta')) {
+      animate(label, [{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'translateY(0)'}], 300, delay + 210);
+    }
+  });
+  const done = Promise.allSettled(motions.map(m => m.finished));
+  done.then(() => motions.forEach(m => m.cancel()));
+  return done;
+}
+
+function stopSpread() {
+  closing = null;
+  for (const motion of volume.getAnimations({subtree:true})) motion.cancel();
+}
+
+function unfold(s, instant = false) {
+  if (group === s && !closing) return;
+  stopSpread();
+  group = s;
+  buildGallery(s);
+  document.documentElement.style.overflow = 'hidden';
+  if (!volume.open) volume.showModal();
+  volume.scrollTop = 0;
+  $('shelf').focus({preventScroll:true});
+  if (!still.matches && !instant) spread(false);
+}
+
+function fold() {
+  if (!group || closing) return;
+  stopSpread();
+  const done = () => {
+    const link = $(group);
+    group = closing = null;
+    volume.close();
+    grid.replaceChildren();
+    document.documentElement.style.overflow = '';
+    link.focus({preventScroll:true});
+  };
+  if (still.matches || volume.scrollTop > 0) return done();
+  const motion = closing = spread(true);
+  motion.then(() => { if (motion === closing) done(); });
+}
+
+
+const anchor = s => papers.has(s) ? card(s).querySelector('img') : $(s);
+
+function open(s) {
+  if (slug === s && !flight) return;
   if (slug) shut(true);
   slug = s;
   const mine = ++run;
-  const link = $(s), work = works[s];
+  const link = anchor(s), work = current();
+  if (papers.has(s)) link.scrollIntoView({block:'nearest',behavior:'instant'});
+  $('reader-title').textContent = work.title;
+  $('close').textContent = papers.has(s) ? 'All papers' : 'Shelf';
+  $('pdf').href = `pdf/${s}.pdf`;
   pages.replaceChildren(...work.pages.map(([w, h], i) => {
-    if (work.contents && i === 1) return contentsPage(work.contents);
     const im = new Image(w, h);
-    im.loading = i === initial || i < 2 ? 'eager' : 'lazy';
+    im.loading = i < 2 ? 'eager' : 'lazy';
     im.alt = `Page ${i + 1}`;
     im.src = src(s, i);
     return im;
@@ -248,14 +404,13 @@ function open(s, initial = 0) {
   reader.showModal();
   document.documentElement.style.overflow = 'hidden';
   fit();
-  show(initial);
-  const first = pages.children[initial];
+  show(0);
+  const first = pages.children[0];
   first.style.visibility = 'hidden';
-  // Leave the paper on the shelf until its page is ready to draw, but never wait long.
   Promise.race([first.decode().catch(() => {}), new Promise(r => setTimeout(r, 400))]).then(() => {
     if (run !== mine) return;
-    link.parentElement.classList.add('out');
-    if (at !== initial) { first.style.visibility = ''; return; }
+    link.closest('li')?.classList.add('out');
+    if (at !== 0) { first.style.visibility = ''; return; }
     fly(link.getBoundingClientRect(), first.getBoundingClientRect(), [6, 0], () => { first.style.visibility = ''; });
   });
   pages.focus({preventScroll: true});
@@ -263,59 +418,93 @@ function open(s, initial = 0) {
 
 function shut(quick) {
   if (!slug) return;
+  clearTimeout(settle);
   run++;
   flight?.();
   if (!slug) return;
-  const s = slug, link = $(s), li = link.parentElement;
-  const from = pages.children[at].getBoundingClientRect();
+  const link = anchor(slug), source = pages.children[at];
   const done = () => {
-    li.classList.remove('out');
+    link.closest('li')?.classList.remove('out');
     reader.close();
-    document.documentElement.style.overflow = '';
+    if (!group) document.documentElement.style.overflow = '';
     pages.replaceChildren();
     slug = null;
     at = 0;
-    link.focus({preventScroll: true});
+    (link.closest('a') || link).focus({preventScroll:true});
   };
   if (quick) return done();
-  pages.children[at].style.visibility = 'hidden';
-  fly(from, link.getBoundingClientRect(), [0, 6], done);
+  source.style.visibility = 'hidden';
+  fly(source.getBoundingClientRect(), link.getBoundingClientRect(), [0, 6], done);
 }
 
-// The address carries the open paper, so Back closes it and a link reopens it.
-const route = () => {
+// A paper has its own address. A direct link still opens over its volume.
+function route() {
+  lastRoute = location.hash;
   const s = location.hash.slice(1), paper = papers.get(s);
-  if (paper) open(paper.volume, paper.page);
-  else if (Object.hasOwn(works, s)) open(s);
-  else shut();
-};
-let pushed = false;
-const leave = () => {
-  if (pushed) { pushed = false; history.back(); }
-  else { history.replaceState(null, '', location.pathname + location.search); shut(); }
-};
-
-document.querySelector('.shelves').addEventListener('click', e => {
-  const a = e.target.closest('a');
-  if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  if (paper) {
+    if (slug && slug !== s) shut(true);
+    unfold(paper.volume, true);
+    stopSpread();
+    open(s);
+  } else if (Object.hasOwn(works, s)) {
+    if (works[s].contents) {
+      if (slug) shut(group !== s);
+      unfold(s);
+    } else {
+      if (group) {
+        shut(true);
+        stopSpread();
+        group = null;
+        volume.close();
+      }
+      open(s);
+    }
+  } else {
+    if (slug) shut(!!group);
+    fold();
+  }
+}
+function leave() {
+  if (history.state?.shelfParent !== undefined) history.back();
+  else {
+    const parent = papers.get(slug)?.volume;
+    history.replaceState(null, '', parent ? '#' + parent : location.pathname + location.search);
+    route();
+  }
+}
+function enter(e) {
+  const link = e.target.closest('a');
+  if (!link || link.classList.contains('download') || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   e.preventDefault();
-  pushed = true;
-  history.pushState(null, '', '#' + a.id);
+  history.pushState({shelfParent:location.hash}, '', '#' + (link.dataset.slug || link.id));
   route();
-});
-// Reaching for a paper starts loading its first page.
+}
+document.querySelector('.shelves').addEventListener('click', enter);
+grid.addEventListener('click', enter);
 document.querySelector('.shelves').addEventListener('pointerover', e => {
   const a = e.target.closest('a');
-  if (a) new Image().src = src(a.id, 0);
+  if (!a) return;
+  new Image().src = src(a.id, 0);
 });
-addEventListener('popstate', route);
-addEventListener('hashchange', route);
+// Warm the small first pages after the cabinet loads, including on touch screens.
+addEventListener('load', () => {
+  if (navigator.connection?.saveData) return;
+  for (const paper of papers.values()) {
+    const preview = new Image();
+    preview.fetchPriority = 'low';
+    preview.src = `previews/${paper.slug}.webp`;
+  }
+});
+let lastRoute;
+function navigate() {
+  if (lastRoute === location.hash) return;
+  route();
+}
+addEventListener('popstate', navigate);
+addEventListener('hashchange', navigate);
+$('shelf').addEventListener('click', leave);
+volume.addEventListener('cancel', e => { e.preventDefault(); leave(); });
 $('close').addEventListener('click', leave);
-$('index').addEventListener('click', () => {
-  history.replaceState(null, '', '#' + slug);
-  show(at === 1 ? 0 : 1);
-  pages.focus({preventScroll:true});
-});
 $('prev').addEventListener('click', () => show(at - 1, true));
 $('next').addEventListener('click', () => show(at + 1, true));
 reader.addEventListener('cancel', e => { e.preventDefault(); leave(); });

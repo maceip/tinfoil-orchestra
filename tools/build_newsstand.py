@@ -251,22 +251,43 @@ def item_html(w):
 <a href="pdf/{e['slug']}.pdf" id="{e['slug']}" title="{label}"><img src="covers/{e['slug']}.webp" width="{SPRITE[0]}" height="{SPRITE[1]}" alt="{label}"></a>{name}</li>"""
 
 
-def build(source, out, *, titles=None, voice=()):
-    works = find_works(source)
+def edition(folder):
+    """Read only the published originals in catalog order. Never scan local runs in CI."""
+    catalog = json.loads((Path(KIT) / "volumes.json").read_text())
+    works = []
+    for volume in catalog.values():
+        for slug in volume["papers"]:
+            if not re.fullmatch(r"[a-z0-9-]+", slug):
+                raise ValueError(f"Invalid paper slug: {slug}")
+            path = Path(folder) / (slug + ".pdf")
+            if path.is_symlink() or not path.is_file():
+                raise ValueError(f"Missing original PDF: {slug}")
+            with pymupdf.open(path) as doc:
+                works.append(dict(slug=slug, title=slug, path=str(path),
+                                  pages=[page.get_text() for page in doc]))
+    return works
+
+
+def build(source, out, *, titles=None, voice=(), published=False):
+    works = edition(source) if published else find_works(source)
     if not works:
         sys.exit("No finished PDFs under %s (looked in %s)" % (source, ", ".join(ROOTS)))
     marker = os.path.join(out, ".newsstand")
     if os.path.isdir(out) and os.listdir(out) and not os.path.exists(marker):
         sys.exit("%s is not empty and was not made by this tool. Choose another --out." % out)
     headlines.apply_titles(works, titles or Path(KIT) / "titles.json", voice)
+    if published:
+        for work in works:
+            if "kind" not in work:
+                raise ValueError("Check the headline against the published PDF: " + work["slug"])
     works = volumes.group(works)
     pick_poses(works)
     shutil.rmtree(out, ignore_errors=True)
-    for name in ("covers", "pages", "pdf"):
+    for name in ("covers", "pages", "pdf", "previews"):
         os.makedirs(os.path.join(out, name))
     open(marker, "w").close()
     with open(os.path.join(out, ".gitignore"), "w", encoding="utf-8") as handle:
-        handle.write("*\n")          # the papers are unreleased: never commit the built site
+        handle.write("*\n")          # generated files, including any local drafts
     shutil.copytree(ASSETS, os.path.join(out, "assets"), ignore=shutil.ignore_patterns("poses"))
     for work in works:
         if "book" in work:
@@ -278,7 +299,13 @@ def build(source, out, *, titles=None, voice=()):
     data = {w["slug"]: {"title": w["title"], "pages": s} for w, s in zip(works, sizes)}
     for work in works:
         if "book" in work:
-            data[work["slug"]]["contents"] = work["book"]["contents"]
+            book = work["book"]
+            data[work["slug"]].update(contents=book["contents"], color=book["color"], number=book["number"])
+            # Small first pages load together. Keep the full-size reader lazy.
+            with pymupdf.open(work["path"]) as doc:
+                for item in book["contents"]:
+                    thumb = raster(doc[item["page"] - 1], 340)
+                    write(os.path.join(out, "previews", item["slug"] + ".webp"), thumb, 84)
     with open(os.path.join(KIT, "index.html"), encoding="utf-8") as handle:
         page = handle.read()
     if len(works) == 6 and all("book" in w for w in works):
@@ -292,16 +319,20 @@ def build(source, out, *, titles=None, voice=()):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--source", default=main_checkout())
+    inputs = ap.add_mutually_exclusive_group()
+    inputs.add_argument("--source", default=main_checkout())
+    inputs.add_argument("--published", action="store_true", help="Build just the catalog from publications/")
     ap.add_argument("--out")
     ap.add_argument("--titles", type=Path, help="Local headline catalog (default: tools/newsstand/titles.json)")
     ap.add_argument("--voice", nargs="+", metavar="SLUG",
                     help="Ask voice to rewrite just these titles and preview the proposals")
     args = ap.parse_args()
     default_site = "newsstand_preview" if args.voice else "newsstand_site"
-    source = os.path.abspath(args.source)
+    source = os.path.join(os.path.dirname(HERE), "publications") if args.published else os.path.abspath(args.source)
+    if args.published and args.voice:
+        ap.error("Review voice proposals before publishing")
     out = os.path.abspath(args.out or os.path.join(main_checkout(), default_site))
-    works = build(source, out, titles=args.titles, voice=args.voice)
+    works = build(source, out, titles=args.titles, voice=args.voice, published=args.published)
     for w in works:
         for member in w.get("members", []):
             print(f'  {member["slug"]}  {member["title"]}')

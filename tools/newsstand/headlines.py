@@ -1,4 +1,4 @@
-"""Private shelf headlines. Only an explicit request invokes the user's voice CLI."""
+"""Reviewed shelf headlines. Only an explicit request invokes the user's voice CLI."""
 import hashlib
 import json
 import subprocess

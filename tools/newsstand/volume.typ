@@ -22,7 +22,7 @@
 #place(top + center, dy: 238pt, image("plates/" + book.art + ".png", width: 518pt, height: 417pt, fit: "cover"))
 #place(top + center, dy: 685pt, text(size: 21pt, style: "italic", book.subtitle))
 #rule(735pt)
-#place(top + center, dy: 752pt, text(fill: accent,small(size: 11pt)[RESEARCH  #h(6pt) • #h(6pt)  PRIVATE EDITION  #h(6pt) • #h(6pt)  2026]))
+#place(top + center, dy: 752pt, text(fill: accent,small(size: 11pt)[RESEARCH  #h(6pt) • #h(6pt)  TINFOIL ORCHESTRA  #h(6pt) • #h(6pt)  2026]))
 #pagebreak()
 #imprint()
 #place(top + left, dx: 41pt, dy: 85pt, text(font: display, size: 53pt, tracking: -1pt)[Contents])

@@ -1,6 +1,6 @@
 # Newsstand
 
-The private shelf mixes short notes, manuscripts and older drafts. Page counts refer to the PDF in the reader. A three-page lab note can have its own replication kit, while a manuscript can combine the evidence from several experiments. The research inbox in `paper_output_research/inbox/index.html` links the experiments, raw data and kits.
+The shelf mixes short notes, manuscripts and older drafts. Page counts refer to the PDF in the reader. A three-page lab note can have its own replication kit, while a manuscript can combine the evidence from several experiments. The research inbox in `paper_output_research/inbox/index.html` links the experiments, raw data and kits.
 
 ```sh
 python tools/build_newsstand.py          # writes newsstand_site/, then open newsstand_site/index.html
@@ -12,16 +12,22 @@ The builder skips runs marked `rejected`. The shelf and reader use the reviewed 
 
 ## Illustrated volumes
 
-From the main checkout run `.venv/bin/python .worktrees/newsstand/tools/build_newsstand.py`. Select a cover, then **Contents** to choose a paper. The first two pages link to the volume PDF. A paper links to its original PDF. Old paper links still go directly to the first page of that paper. Page numbers include the cover and contents.
+Choose a volume to spread its papers across the screen. Each preview opens the individual reader at page one. **PDF** opens the untouched original. **Volume PDF** includes the cover, linked contents and all the papers. **All papers** returns to the group. **Shelf** returns to the bookcase. Links to original slugs still open the individual papers.
 
 `tools/newsstand/volumes.json` assigns each paper slug to one subject. Order determines the contents page, which fits eight entries. Keep both title lines short. Each key has an original watercolor in `tools/newsstand/plates/` generated with the built-in image tool. The prompt set in `plates/prompts.json` pairs the shared direction with each subject. The visual reference is [Raoul Dufy’s 1927 watercolor](https://onlineonly.christies.com/s/joie-de-vivre-modern-art-riviera/raoul-dufy-1877-1953-1/90724). Rebuilding uses only local files. Typst sets the cover and contents in Bodoni 72, Baskerville and IBM Plex Sans, with Libertinus fallbacks. Inspect the two opening pages if the fonts change.
+
+## GitHub Pages
+
+Run `python tools/build_newsstand.py --published --out _site` to reproduce the public shelf. The Pages workflow builds on changes to the publications, builder or workflow on main. The public edition uses only the PDFs under `publications/` named by the volume catalog. Each filename is its paper slug plus `.pdf`. The build stops for a missing original or a headline that no longer matches the first page.
+
+To add a paper, put its public PDF in that folder, update the volume and headline catalogs and verify the reader and original download. Keep working drafts in the research folders. Ordinary local builds continue to discover new work there.
 
 ## Using voice
 
 Ordinary builds work offline. To preview new wording for specific items, use the slug from the build output or the reader URL. From the main checkout with the newsstand worktree in place, run
 
 ```sh
-.venv/bin/python .worktrees/newsstand/tools/build_newsstand.py --voice desk tatewari
+.venv/bin/python tools/build_newsstand.py --voice desk tatewari
 ```
 
 This creates `newsstand_preview/index.html` and a separate `titles.proposed.json` beside the catalog. The regular shelf and catalog stay unchanged. For a different catalog use `--titles PATH`. The installed Prosode command needs `voice --titles --out FILE`. It sends the selected one-line cues and personal style examples to Tinker. Usage may be billed. The builder supplies no paper bodies or clipboard contents.

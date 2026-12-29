@@ -1,0 +1,46 @@
+name: Publish Newsstand
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'publications/**'
+      - 'tools/newsstand/**'
+      - 'tools/build_newsstand.py'
+      - '.github/workflows/newsstand.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: newsstand-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pymupdf==2.3 typst==0.15.2 numpy==2.5.5 opencv-python==5.1.0.95
+      - run: python tools/build_newsstand.py --published --out _site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: publish
